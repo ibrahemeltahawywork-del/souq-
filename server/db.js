@@ -17,6 +17,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_shop ON orders(shop_id);
 CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id);
 `)
 db.exec(`CREATE TABLE IF NOT EXISTS reviews(id INTEGER PRIMARY KEY, order_id INTEGER UNIQUE NOT NULL REFERENCES orders(id), shop_id INTEGER NOT NULL REFERENCES shops(id), customer_id INTEGER NOT NULL REFERENCES users(id), rating INTEGER NOT NULL, comment TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP); CREATE INDEX IF NOT EXISTS idx_reviews_shop ON reviews(shop_id);`)
+if (!db.prepare('PRAGMA table_info(shops)').all().some(c => c.name === 'prep_min')) db.exec('ALTER TABLE shops ADD COLUMN prep_min INTEGER DEFAULT 30')
 if (!db.prepare('PRAGMA table_info(shops)').all().some(c => c.name === 'is_open')) db.exec('ALTER TABLE shops ADD COLUMN is_open INTEGER DEFAULT 1')
 // lightweight migrations: add image_url columns on older databases
 for (const t of ['shops', 'products']) if (!db.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === 'image_url')) db.exec(`ALTER TABLE ${t} ADD COLUMN image_url TEXT DEFAULT ''`)

@@ -4,10 +4,12 @@ import { useRoute } from 'vue-router'
 import { api, addToCart, changeQty, cart, cartSubtotal, egp, num } from '../api.js'
 import Icon from '../components/Icon.vue'
 import Cover from '../components/Cover.vue'
-import Stars from '../components/Stars.vue'
-const shop = ref(null), err = ref('')
+import { art } from '../art.js'
+import { useRouter } from 'vue-router'
+const shop = ref(null), err = ref(''), term = ref(''), router = useRouter(), pulse = ref(0)
+const add = p => { addToCart(shop.value, p); pulse.value = p.id; setTimeout(() => pulse.value = 0, 300) }
 onMounted(async () => { try { shop.value = await api('/shops/' + useRoute().params.id) } catch (e) { err.value = e.message } })
-const sections = computed(() => { const m = {}; (shop.value?.products || []).forEach(p => (m[p.section || 'المنيو'] ||= []).push(p)); return m })
+const sections = computed(() => { const m = {}; (shop.value?.products || []).filter(p => !term.value || (p.name + ' ' + (p.description || '')).includes(term.value)).forEach(p => (m[p.section || 'المنيو'] ||= []).push(p)); return m })
 const mine = computed(() => cart.shop?.id === shop.value?.id)
 const qty = id => mine.value ? (cart.items.find(i => i.id === id)?.qty || 0) : 0
 const items = computed(() => mine.value ? cart.items : [])
@@ -16,40 +18,52 @@ const go = k => document.getElementById('sec-' + k)?.scrollIntoView({ behavior: 
 </script>
 <template>
   <p v-if="err" class="card p-4 text-coral">{{ err }}</p>
+  <div v-else-if="!shop"><div class="card overflow-hidden"><div class="skel h-52"></div><div class="space-y-3 p-5"><div class="skel h-7 w-1/2 rounded"></div><div class="skel h-4 w-2/3 rounded"></div><div class="skel h-16 rounded-2xl"></div></div></div><div class="mt-5 grid gap-3 sm:grid-cols-2"><div v-for="n in 4" :key="n" class="card flex gap-3 p-3"><div class="flex-1 space-y-2"><div class="skel h-5 w-2/3 rounded"></div><div class="skel h-4 w-1/3 rounded"></div></div><div class="skel h-28 w-28 rounded-xl"></div></div></div></div>
   <div v-if="shop">
     <div class="card overflow-hidden">
-      <div class="h-44 sm:h-56"><Cover :src="shop.image_url" :seed="shop.id" :icon="shop.icon" :label="shop.name" /></div>
+      <div class="relative h-44 sm:h-60">
+        <Cover :src="shop.image_url" :seed="shop.id" :icon="shop.icon" :label="shop.name" />
+        <span class="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent"></span>
+        <button class="absolute start-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-white/95 shadow-card transition active:scale-90" aria-label="رجوع" @click="router.back()"><Icon name="chevron" :size="20" class="rotate-180" /></button>
+        <span v-if="!shop.is_open" class="absolute end-3 top-3 rounded-full bg-ink/80 px-3 py-1 text-sm font-bold text-white">مقفول دلوقتي</span>
+      </div>
       <div class="p-5">
-        <div class="flex flex-wrap items-center gap-3"><h1 class="text-2xl font-extrabold sm:text-3xl">{{ shop.name }}</h1><Stars :value="shop.rating" :count="shop.rating_count" :size="18" /></div>
-        <p v-if="!shop.is_open" class="mt-2 rounded-xl bg-coral/10 p-3 font-bold text-coral">المحل مقفول دلوقتي. تقدر تتصفح المنيو بس مش هتقدر تطلب.</p>
-        <p class="mt-1 text-mute">{{ shop.category_name }} · {{ shop.description }}</p>
-        <div class="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
-          <span class="flex items-center gap-1.5 rounded-full bg-bg px-3 py-1"><Icon name="pin" :size="15" /> {{ shop.address || 'في البلد' }}</span>
-          <span class="flex items-center gap-1.5 rounded-full bg-bg px-3 py-1"><Icon name="bike" :size="15" /> توصيل {{ egp(shop.delivery_fee) }}</span>
-          <span v-if="shop.min_order" class="flex items-center gap-1.5 rounded-full bg-bg px-3 py-1"><Icon name="clock" :size="15" /> أقل طلب {{ egp(shop.min_order) }}</span>
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="text-2xl font-extrabold sm:text-3xl">{{ shop.name }}</h1>
+          <span v-if="shop.rating_count" class="flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 font-extrabold text-emerald-700"><img :src="art('2b50')" class="h-4" alt="" />{{ num(shop.rating) }}<span class="text-sm font-semibold text-emerald-700/70">({{ num(shop.rating_count) }} تقييم)</span></span>
+          <span v-else class="rounded-lg bg-sun/30 px-2.5 py-1 text-sm font-bold text-[#8a6100]">محل جديد</span>
         </div>
+        <p v-if="!shop.is_open" class="mt-3 rounded-xl bg-coral/10 p-3 font-bold text-coral">المحل مقفول دلوقتي. تقدر تتصفح المنيو بس مش هتقدر تطلب.</p>
+        <p class="mt-1 text-mute">{{ shop.category_name }} · {{ shop.description }}</p>
+        <div class="mt-4 grid grid-cols-3 divide-x divide-x-reverse divide-gray-100 rounded-2xl border border-gray-100 text-center">
+          <div class="p-3"><img :src="art('23f1')" class="mx-auto h-6" alt="" /><div class="mt-1 text-sm font-extrabold">{{ num(shop.prep_min) }} دقيقة</div><div class="text-xs text-mute">وقت التجهيز</div></div>
+          <div class="p-3"><img :src="art('1f6f5')" class="mx-auto h-6" alt="" /><div class="mt-1 text-sm font-extrabold">{{ shop.delivery_fee ? egp(shop.delivery_fee) : 'مجاني' }}</div><div class="text-xs text-mute">التوصيل</div></div>
+          <div class="p-3"><img :src="art('1f6d2')" class="mx-auto h-6" alt="" /><div class="mt-1 text-sm font-extrabold">{{ shop.min_order ? egp(shop.min_order) : 'بدون' }}</div><div class="text-xs text-mute">أقل طلب</div></div>
+        </div>
+        <p class="mt-3 flex items-center gap-1.5 text-sm font-semibold text-mute"><Icon name="pin" :size="15" /> {{ shop.address || 'في البلد' }}</p>
       </div>
     </div>
 
     <div class="mt-5 grid items-start gap-6 lg:grid-cols-[1fr_340px]">
       <div>
+        <label class="relative mb-2 block"><input v-model="term" class="field !rounded-2xl !py-2.5 pe-11" placeholder="ابحث في المنيو..." /><span class="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 text-mute"><Icon name="search" :size="18" /></span></label>
         <div class="noscroll sticky top-[65px] z-20 -mx-4 flex gap-2 overflow-x-auto bg-bg/95 px-4 py-2.5 backdrop-blur">
           <button v-for="(_, k) in sections" :key="k" class="chip" @click="go(k)">{{ k }}</button>
         </div>
         <section v-for="(list, k) in sections" :id="'sec-' + k" :key="k" class="scroll-mt-32 pt-3">
           <h2 class="mb-3 text-xl font-extrabold">{{ k }}</h2>
           <div class="grid gap-3 sm:grid-cols-2">
-            <article v-for="p in list" :key="p.id" class="card flex gap-3 p-3">
+            <article v-for="p in list" :key="p.id" class="card fadeup flex gap-3 p-3 transition hover:shadow-lift">
               <div class="flex min-w-0 flex-1 flex-col">
                 <h3 class="font-bold leading-snug">{{ p.name }}</h3>
                 <p v-if="p.description" class="mt-0.5 line-clamp-2 text-sm text-mute">{{ p.description }}</p>
                 <div class="mt-auto pt-2 font-extrabold text-brand">{{ egp(p.price) }}</div>
               </div>
-              <div class="relative h-24 w-24 shrink-0">
+              <div class="relative h-28 w-28 shrink-0">
                 <div class="h-full w-full overflow-hidden rounded-xl"><Cover :src="p.image_url" :seed="p.id + shop.id" :icon="shop.icon" :label="p.name" square /></div>
-                <button v-if="!qty(p.id) && shop.is_open" class="absolute -bottom-2 -start-2 grid h-9 w-9 place-items-center rounded-full bg-white text-brand shadow-lift transition hover:bg-brand hover:text-white" aria-label="أضف" @click="addToCart(shop, p)"><Icon name="plus" :size="20" /></button>
-                <div v-else-if="qty(p.id)" class="absolute -bottom-2 -start-3 flex items-center rounded-full bg-brand text-white shadow-lift">
-                  <button class="grid h-9 w-8 place-items-center" aria-label="زيادة" @click="changeQty(p.id, 1)"><Icon name="plus" :size="16" /></button>
+                <button v-if="!qty(p.id) && shop.is_open" class="absolute -bottom-2 -start-2 grid h-10 w-10 place-items-center rounded-full bg-white text-brand shadow-lift transition hover:bg-brand hover:text-white active:scale-90" :class="pulse === p.id && 'pop'" aria-label="أضف" @click="add(p)"><Icon name="plus" :size="20" /></button>
+                <div v-else-if="qty(p.id)" :class="pulse === p.id && 'pop'" class="absolute -bottom-2 -start-3 flex items-center rounded-full bg-brand text-white shadow-lift">
+                  <button class="grid h-9 w-8 place-items-center" aria-label="زيادة" @click="changeQty(p.id, 1); pulse = p.id; setTimeout(() => pulse = 0, 300)"><Icon name="plus" :size="16" /></button>
                   <span class="w-5 text-center text-sm font-extrabold">{{ num(qty(p.id)) }}</span>
                   <button class="grid h-9 w-8 place-items-center" aria-label="نقص" @click="changeQty(p.id, -1)"><Icon name="minus" :size="16" /></button>
                 </div>
@@ -82,7 +96,7 @@ const go = k => document.getElementById('sec-' + k)?.scrollIntoView({ behavior: 
       </div>
     </section>
 
-    <RouterLink v-if="count" to="/cart" class="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-md items-center justify-between rounded-2xl bg-brand px-5 py-3.5 font-bold text-white shadow-lift lg:hidden">
+    <RouterLink v-if="count" to="/cart" class="fixed inset-x-4 bottom-20 z-30 mx-auto flex max-w-md items-center justify-between rounded-2xl bg-brand px-5 py-3.5 font-bold text-white shadow-lift lg:hidden">
       <span class="flex items-center gap-2"><span class="grid h-6 min-w-6 place-items-center rounded-full bg-sun px-1 text-xs font-extrabold text-ink">{{ num(count) }}</span> عرض السلة</span>
       <span>{{ egp(cartSubtotal) }}</span>
     </RouterLink>

@@ -73,7 +73,7 @@ const RATING = `(SELECT ROUND(AVG(rating),1) FROM reviews r WHERE r.shop_id=s.id
 app.get('/api/categories', wrap((_, res) => res.json(db.prepare('SELECT * FROM categories').all())))
 app.get('/api/shops', wrap((req, res) => {
   const { category, q, sort } = req.query
-  let sql = `SELECT s.id,s.name,s.description,s.address,s.image_url,s.delivery_fee,s.min_order,s.category_id,c.name category_name,c.icon,s.is_open,${RATING} FROM shops s JOIN categories c ON c.id=s.category_id WHERE s.is_active=1`
+  let sql = `SELECT s.id,s.name,s.description,s.address,s.image_url,s.delivery_fee,s.min_order,s.category_id,c.name category_name,c.icon,s.is_open,s.prep_min,${RATING} FROM shops s JOIN categories c ON c.id=s.category_id WHERE s.is_active=1`
   const args = []
   if (category) { sql += ' AND s.category_id=?'; args.push(category) }
   if (q) { sql += ' AND (s.name LIKE ? OR s.description LIKE ? OR EXISTS(SELECT 1 FROM products p WHERE p.shop_id=s.id AND p.available=1 AND p.name LIKE ?))'; args.push(`%${q}%`, `%${q}%`, `%${q}%`) }
@@ -81,7 +81,7 @@ app.get('/api/shops', wrap((req, res) => {
   res.json(db.prepare(sql + ' ORDER BY ' + order).all(...args))
 }))
 app.get('/api/shops/:id', wrap((req, res) => {
-  const s = db.prepare(`SELECT s.id,s.name,s.description,s.address,s.image_url,s.delivery_fee,s.min_order,s.category_id,c.name category_name,c.icon,s.is_open,${RATING} FROM shops s JOIN categories c ON c.id=s.category_id WHERE s.id=? AND s.is_active=1`).get(req.params.id)
+  const s = db.prepare(`SELECT s.id,s.name,s.description,s.address,s.image_url,s.delivery_fee,s.min_order,s.category_id,c.name category_name,c.icon,s.is_open,s.prep_min,${RATING} FROM shops s JOIN categories c ON c.id=s.category_id WHERE s.id=? AND s.is_active=1`).get(req.params.id)
   if (!s) return res.status(404).json({ error: 'المحل مش موجود' })
   s.products = db.prepare('SELECT id,name,description,price,section,image_url FROM products WHERE shop_id=? AND available=1 ORDER BY section,id').all(s.id)
   s.reviews = db.prepare('SELECT r.rating,r.comment,r.created_at,u.name FROM reviews r JOIN users u ON u.id=r.customer_id WHERE r.shop_id=? ORDER BY r.id DESC LIMIT 10').all(s.id).map(r => ({ ...r, name: String(r.name).split(' ')[0] }))
@@ -123,7 +123,7 @@ const V = auth('vendor')
 app.get('/api/vendor/shop', V, wrap((req, res) => { const s = myShop(req.user); s ? res.json({ ...s, products: db.prepare('SELECT * FROM products WHERE shop_id=? ORDER BY id DESC').all(s.id) }) : res.status(404).json({ error: 'لا يوجد محل' }) }))
 app.put('/api/vendor/shop', V, wrap((req, res) => {
   const s = myShop(req.user); const b = req.body
-  db.prepare('UPDATE shops SET name=?,description=?,address=?,phone=?,delivery_fee=?,min_order=?,image_url=?,is_open=? WHERE id=?').run(b.name || s.name, b.description ?? s.description, b.address ?? s.address, b.phone ?? s.phone, Number(b.delivery_fee ?? s.delivery_fee), Number(b.min_order ?? s.min_order), b.image_url === undefined ? s.image_url : cleanUrl(b.image_url), b.is_open === undefined ? s.is_open : (b.is_open ? 1 : 0), s.id)
+  db.prepare('UPDATE shops SET name=?,description=?,address=?,phone=?,delivery_fee=?,min_order=?,image_url=?,is_open=?,prep_min=? WHERE id=?').run(b.name || s.name, b.description ?? s.description, b.address ?? s.address, b.phone ?? s.phone, Number(b.delivery_fee ?? s.delivery_fee), Number(b.min_order ?? s.min_order), b.image_url === undefined ? s.image_url : cleanUrl(b.image_url), b.is_open === undefined ? s.is_open : (b.is_open ? 1 : 0), b.prep_min === undefined ? s.prep_min : Math.min(180, Math.max(5, Math.round(Number(b.prep_min)) || 30)), s.id)
   res.json({ ok: true })
 }))
 app.post('/api/vendor/products', V, wrap((req, res) => {

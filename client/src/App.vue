@@ -1,9 +1,11 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { auth, setAuth, cartCount, cartSubtotal, egp } from './api.js'
 import { useRouter } from 'vue-router'
 import Icon from './components/Icon.vue'
-const router = useRouter(), menu = ref(false)
+const router = useRouter(), menu = ref(false), bump = ref(false)
+watch(cartCount, () => { bump.value = true; setTimeout(() => bump.value = false, 320) })
+const tabs = computed(() => [{ to: '/', t: 'الرئيسية', icon: 'home' }, { to: '/orders', t: 'طلباتي', icon: 'receipt' }, { to: '/cart', t: 'السلة', icon: 'bag', badge: true }, auth.user ? { to: auth.user.role === 'vendor' ? '/vendor' : auth.user.role === 'admin' ? '/admin' : '/orders', t: auth.user.role === 'customer' ? 'حسابي' : 'لوحتي', icon: 'user' } : { to: '/login', t: 'دخول', icon: 'user' }])
 const logout = () => { menu.value = false; setAuth(null, null); router.push('/') }
 </script>
 <template>
@@ -31,10 +33,17 @@ const logout = () => { menu.value = false; setAuth(null, null); router.push('/')
       <RouterLink to="/cart" class="flex items-center gap-2 whitespace-nowrap rounded-full bg-ink py-2 pe-4 ps-3 font-bold text-white">
         <Icon name="bag" :size="20" />
         <span class="hidden text-sm sm:inline">{{ cartCount ? egp(cartSubtotal) : 'السلة' }}</span>
-        <span v-if="cartCount" class="grid h-5 min-w-5 place-items-center rounded-full bg-sun px-1 text-xs font-extrabold text-ink">{{ cartCount.toLocaleString('ar-EG') }}</span>
+        <span v-if="cartCount" :class="bump && 'pop'" class="grid h-5 min-w-5 place-items-center rounded-full bg-sun px-1 text-xs font-extrabold text-ink">{{ cartCount.toLocaleString('ar-EG') }}</span>
       </RouterLink>
     </nav>
   </header>
-  <main class="mx-auto max-w-6xl px-4 pb-28 pt-5"><RouterView /></main>
-  <footer class="border-t border-gray-200 bg-white py-6 text-center text-sm text-mute">سوق البلد · اطلب من محلات بلدك والدفع كاش عند الاستلام</footer>
+  <main class="mx-auto max-w-6xl px-4 pb-32 pt-5 lg:pb-16"><RouterView v-slot="{ Component }"><Transition name="pg" mode="out-in"><component :is="Component" /></Transition></RouterView></main>
+  <footer class="hidden border-t border-gray-200 bg-white py-6 text-center text-sm text-mute lg:block">سوق البلد · اطلب من محلات بلدك والدفع كاش عند الاستلام<br /><span class="text-xs">الرسومات: Twemoji (CC-BY 4.0)</span></footer>
+  <nav class="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur lg:hidden">
+    <div class="mx-auto grid max-w-md grid-cols-4">
+      <RouterLink v-for="n in tabs" :key="n.to" :to="n.to" class="relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold text-mute transition active:scale-90" active-class="!text-brand" :exact-active-class="n.to === '/' ? '!text-brand' : ''">
+        <span class="relative"><Icon :name="n.icon" :size="23" /><span v-if="n.badge && cartCount" :class="bump && 'pop'" class="absolute -end-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 text-[10px] font-extrabold text-white">{{ cartCount.toLocaleString('ar-EG') }}</span></span>{{ n.t }}
+      </RouterLink>
+    </div>
+  </nav>
 </template>

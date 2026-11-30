@@ -21,3 +21,6 @@ Vue 3 + Tailwind + Node/Express + SQL (SQLite عبر better-sqlite3).
 
 ## الخطوة الجاية
 إشعار واتساب للمحل عند طلب جديد، رفع صور المنتجات، دفتر الآجل، طلبات الجملة.
+
+## Credits
+Illustrations: Twemoji (CC-BY 4.0), https://github.com/jdecked/twemoji

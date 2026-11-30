@@ -9,7 +9,7 @@ const blank = () => ({ name: '', price: '', section: '', description: '', image_
 const p = ref(blank()), info = ref({})
 const flow = { new: 'accepted', accepted: 'preparing', preparing: 'out_for_delivery', out_for_delivery: 'delivered' }
 let known = null, timer
-const loadShop = async () => { shop.value = await api('/vendor/shop'); info.value = { name: shop.value.name, description: shop.value.description, address: shop.value.address, phone: shop.value.phone, delivery_fee: shop.value.delivery_fee, min_order: shop.value.min_order } }
+const loadShop = async () => { shop.value = await api('/vendor/shop'); info.value = { name: shop.value.name, description: shop.value.description, address: shop.value.address, phone: shop.value.phone, delivery_fee: shop.value.delivery_fee, min_order: shop.value.min_order, prep_min: shop.value.prep_min } }
 const loadOrders = async () => {
   orders.value = await api('/vendor/orders')
   const ids = new Set(orders.value.map(o => o.id))
@@ -121,6 +121,7 @@ const wa = o => 'https://wa.me/' + String(o.phone).replace(/^0/, '20').replace(/
       <div class="grid grid-cols-2 gap-4">
         <div><label class="label">رسوم التوصيل (ج.م)</label><input v-model="info.delivery_fee" class="field" inputmode="decimal" /></div>
         <div><label class="label">أقل طلب (ج.م)</label><input v-model="info.min_order" class="field" inputmode="decimal" /></div>
+        <div><label class="label">وقت التجهيز (دقيقة)</label><input v-model="info.prep_min" class="field" inputmode="numeric" /></div>
       </div>
       <div class="flex items-center gap-3"><button class="btn">حفظ</button><span v-if="saved" class="text-sm font-semibold text-emerald-700">{{ saved }}</span></div>
     </form>
