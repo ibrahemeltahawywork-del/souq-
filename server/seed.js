@@ -60,6 +60,48 @@ if (!db.prepare('SELECT COUNT(*) c FROM categories').get().c) {
   const ids = shops.map(r => s.run(owner, ...r).lastInsertRowid)
   // Real menu of حضرموت الباجور, from the restaurant's own online store (app.planpos.com/restaurant/hdrmotalbagor)
   const p = db.prepare('INSERT INTO products(shop_id,name,description,price,section,image_url) VALUES(?,?,?,?,?,?)')
+  // Representative (generic, CC-licensed) product photos by dish type - not the shops' own photos
+  const FOOD = k => '/photos/food-' + k + '.jpg'
+  const photoFor = n => {
+    const has = (...ws) => ws.some(w => (n || '').includes(w))
+    if (has('مكرونة', 'سباجتي', 'لازانيا', 'نجرسكو', 'كانيلوني')) return '/photos/pasta.jpg'
+    if (has('عدس')) return FOOD('lentilsoup')
+    if (has('شوربة')) return FOOD('soup')
+    if (has('كلوسلو')) return FOOD('coleslaw')
+    if (has('ثومية', 'زبادي')) return FOOD('yogurt')
+    if (has('سلطة')) return FOOD('salad')
+    if (has('مخلل')) return FOOD('pickles')
+    if (has('حمص')) return FOOD('hummus')
+    if (has('سمبوسة')) return FOOD('samosa')
+    if (has('كشري', 'ميكس', 'ملصقة')) return FOOD('koshary')
+    if (has('حواوشي')) return FOOD('hawawshi')
+    if (has('موتزريلا', 'طاجن')) return FOOD('tagine')
+    if (has('أرز مكسرات')) return FOOD('ricepudding')
+    if (has('أرز')) return FOOD('rice')
+    if (has('توست')) return FOOD('toast')
+    if (has('تقلية')) return FOOD('samosa')
+    if (has('كانز')) return FOOD('soda')
+    if (has('مياه')) return FOOD('water')
+    if (has('جمبري')) return FOOD('shrimp')
+    if (has('كيدز')) return FOOD('nuggets')
+    if (has('كفتة جريل')) return FOOD('wrap')
+    if (has('سوبريم', 'كوردن', 'فولكانو')) return FOOD('crispy')
+    if (has('شيش طاووق', 'روكتس شيش')) return FOOD('tawook')
+    if (has('راوت', 'سموك', 'روكتس بيف', 'تشيز بيف', 'برجر')) return FOOD('burger')
+    if (has('مندي')) return FOOD('mandi')
+    if (has('استيك')) return FOOD('steak')
+    if (has('ريش')) return FOOD('lambchops')
+    if (has('استربس')) return FOOD('strips')
+    if (has('كباب')) return FOOD('kebabsand')
+    if (has('كفتة', 'الضاني')) return FOOD('kofta')
+    if (has('شاورما')) return FOOD('shawarma')
+    if (has('كريب')) return FOOD('crepe')
+    if (has('بيتزا')) return FOOD('pizza')
+    if (has('إضافة فراخ')) return FOOD('grillmeal')
+    if (has('إضافة')) return FOOD('tagine')
+    if (has('وجبة', 'حضرموت', 'فاست', 'الدايت')) return FOOD('grillmeal')
+    return ''
+  }
   const H = ids[0]
   ;[
     ['وجبة جامبو', 'ربع فرخة مشوي + ربع كفتة', 85, 'المشويات والوجبات', ''], ['وجبة حضرموت ميكس', 'ربع فرخة + ثمن كفتة + قطعتين', 77, 'المشويات والوجبات', ''],
@@ -87,7 +129,7 @@ if (!db.prepare('SELECT COUNT(*) c FROM categories').get().c) {
     ['سلطة خضراء', '', 5, 'المقبلات', ''], ['سلطة ثومية', '', 12, 'المقبلات', ''],
     ['سلطة كلوسلو', '', 15, 'المقبلات', ''], ['سلطة زبادي', '', 15, 'المقبلات', ''],
     ['سمبوسة لحمة', '', 25, 'المقبلات', ''], ['شوربة لسان عصفور', '', 15, 'الشورب', ''], ['شوربة عدس', '', 15, 'الشورب', '']
-  ].forEach(r => p.run(H, ...r))
+  ].forEach(r => p.run(H, r[0], r[1], r[2], r[3], r[4] || photoFor(r[0])))
   // Real menu of مطعم روكيتس, from its published menu flyer (menuegypt.com/ar/روكتس/al-bagour)
   const RK = ids[1]
   ;[
@@ -108,7 +150,7 @@ if (!db.prepare('SELECT COUNT(*) c FROM categories').get().c) {
     ['روكتس شيش دبل', 'قطع شيش مع بصل وفلفل ألوان وصوص مايونيز', 130, 'سندوتشات فراخ', ''],
     ['كرسبي فرايد جمبري', '7 قطع جمبري متبل مع خس وخيار مخلل وجبنة ومايونيز في باجيت', 180, 'سي فود', ''],
     ['كيدز ميل', 'قطعة دجاج أو قطعتين استربس أو ساندوتش أو 8 ناجتس مع بطاطس وعصير ولعبة', 130, 'وجبات أطفال', '']
-  ].forEach(r => p.run(RK, ...r))
+  ].forEach(r => p.run(RK, r[0], r[1], r[2], r[3], r[4] || photoFor(r[0])))
   // Real menu of كشري ابو علي, from its published menu flyers (menuegypt.com/ar/كشري-ابو-علي/al-bagour)
   const KA = ids[8]
   ;[
@@ -131,7 +173,7 @@ if (!db.prepare('SELECT COUNT(*) c FROM categories').get().c) {
     ['تقلية', '', 10, 'إضافات', ''], ['عدس', '', 10, 'إضافات', ''], ['حمص', '', 10, 'إضافات', ''], ['ملصقة', '', 10, 'إضافات', ''],
     ['كانز كبير', '', 20, 'مشروبات', ''], ['كانز صغير', '', 20, 'مشروبات', ''],
     ['مياه كبيرة', '', 15, 'مشروبات', ''], ['مياه صغيرة', '', 10, 'مشروبات', '']
-  ].forEach(r => p.run(KA, ...r))
+  ].forEach(r => p.run(KA, r[0], r[1], r[2], r[3], r[4] || photoFor(r[0])))
   }
 }
 console.log(prod ? 'seeded admin and categories.' : `seeded ${db.prepare('SELECT COUNT(*) c FROM shops').get().c} shops. admin: 01000000000 / admin123 | vendor: 01000000001 / 123456 | customer: 01000000003 / 123456`)

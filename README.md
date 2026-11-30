@@ -25,6 +25,7 @@ Vue 3 + Tailwind + Node/Express + SQL (SQLite عبر better-sqlite3).
 ## Credits
 Photos: Unsplash (https://unsplash.com/license) — IamCristian, Osarugue Igbinoba, Brooke Balentine, Claudio Schwarz, Bruno Delebecque, Alice Pasqual, Noelia Vega, Andy Luo, Skyler Ewing and others.
 Mango juice photo: Matthias Rhomberg on Flickr (CC-BY 2.0), https://www.flickr.com/photos/33772123@N03/3444207913
+Product photos (food-*.jpg): Wikimedia Commons contributors (https://commons.wikimedia.org), each under its own free license (CC BY / CC BY-SA / public domain) - see the file page of each image on Commons. These are generic representative photos, not the shops' own photos.
 
 ## Deploy (Fly.io, persistent volume)
 Files: `Dockerfile`, `fly.toml`. Production mode (`NODE_ENV=production`) seeds only the admin (needs `ADMIN_PASSWORD`, optional `ADMIN_PHONE`) and the default categories, no demo accounts.
