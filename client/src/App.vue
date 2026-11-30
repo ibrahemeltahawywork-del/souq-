@@ -38,7 +38,7 @@ const logout = () => { menu.value = false; setAuth(null, null); router.push('/')
     </nav>
   </header>
   <main class="mx-auto max-w-6xl px-4 pb-32 pt-5 lg:pb-16"><RouterView v-slot="{ Component }"><Transition name="pg" mode="out-in"><component :is="Component" /></Transition></RouterView></main>
-  <footer class="hidden border-t border-gray-200 bg-white py-6 text-center text-sm text-mute lg:block">سوق البلد · اطلب من محلات بلدك والدفع كاش عند الاستلام<br /><span class="text-xs">الرسومات: Twemoji (CC-BY 4.0)</span></footer>
+  <footer class="hidden border-t border-gray-200 bg-white py-6 text-center text-sm text-mute lg:block">سوق البلد · اطلب من محلات بلدك والدفع كاش عند الاستلام<br /><span class="text-xs">الصور: Unsplash ومساهموها (unsplash.com/license)</span></footer>
   <nav class="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur lg:hidden">
     <div class="mx-auto grid max-w-md grid-cols-4">
       <RouterLink v-for="n in tabs" :key="n.to" :to="n.to" class="relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold text-mute transition active:scale-90" active-class="!text-brand" :exact-active-class="n.to === '/' ? '!text-brand' : ''">

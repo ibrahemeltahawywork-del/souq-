@@ -23,7 +23,7 @@ function beep() {
 }
 function newOrderAlert(n) {
   beep(); alertMsg.value = n === 1 ? 'وصلك طلب جديد!' : `وصلك ${num(n)} طلبات جديدة!`
-  document.title = '🔔 طلب جديد · سوق البلد'
+  document.title = 'طلب جديد · سوق البلد'
   if ('Notification' in window && Notification.permission === 'granted') new Notification('سوق البلد', { body: alertMsg.value })
   setTimeout(() => { alertMsg.value = ''; document.title = 'سوق البلد' }, 15000)
 }
@@ -48,18 +48,18 @@ const wa = o => 'https://wa.me/' + String(o.phone).replace(/^0/, '20').replace(/
 <template>
   <div v-if="shop">
     <div v-if="alertMsg" class="fixed inset-x-4 top-20 z-40 mx-auto flex max-w-md items-center justify-between rounded-2xl bg-coral px-5 py-3 font-bold text-white shadow-lift">
-      <span>🔔 {{ alertMsg }}</span><button class="text-sm underline" @click="alertMsg = ''; tab = 'orders'">تمام</button>
+      <span class="flex items-center gap-2"><Icon name="bell" :size="18" /> {{ alertMsg }}</span><button class="text-sm underline" @click="alertMsg = ''; tab = 'orders'">تمام</button>
     </div>
-    <div class="flex flex-wrap items-center gap-4">
-      <div class="h-16 w-16 overflow-hidden rounded-2xl"><Cover :src="shop.image_url" :seed="shop.id" icon="store" square /></div>
+    <div class="card flex flex-wrap items-center gap-4 p-4 sm:p-5">
+      <div class="h-16 w-16 overflow-hidden rounded-2xl"><Cover :src="shop.image_url" :seed="shop.id" icon="store" square :label="shop.name" /></div>
       <div class="flex-1"><p class="text-sm font-semibold text-mute"><RouterLink v-if="shopId" to="/admin" class="text-brand underline">← رجوع للإدارة</RouterLink><template v-else>لوحة المحل</template><template v-if="shopId"> · إدارة منيو المحل</template></p><h1 class="text-2xl font-extrabold">{{ shop.name }}</h1></div>
-      <button class="rounded-full px-4 py-2 font-bold" :class="shop.is_open ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'" @click="putShop({ is_open: !shop.is_open })">{{ shop.is_open ? '● مفتوح للطلبات' : '○ مقفول' }}</button>
+      <button class="flex items-center gap-2 rounded-full px-4 py-2 font-bold transition active:scale-95" :class="shop.is_open ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'" @click="putShop({ is_open: !shop.is_open })"><span class="h-2 w-2 rounded-full" :class="shop.is_open ? 'bg-emerald-500' : 'bg-gray-400'"></span>{{ shop.is_open ? 'مفتوح للطلبات' : 'مقفول' }}</button>
     </div>
     <p v-if="!shop.is_active" class="mt-4 rounded-xl bg-sun/30 p-3 font-semibold text-[#6b4b00]">المحل في انتظار موافقة الإدارة. مش هيظهر للزباين لحد ما يتفعّل.</p>
-    <div class="mt-5 grid grid-cols-3 gap-3">
-      <div class="card p-4"><div class="text-sm text-mute">طلبات شغالة</div><div class="text-3xl font-extrabold text-coral">{{ num(open) }}</div></div>
-      <div class="card p-4"><div class="text-sm text-mute">كل الطلبات</div><div class="text-3xl font-extrabold">{{ num(orders.length) }}</div></div>
-      <div class="card p-4"><div class="text-sm text-mute">صافي المنتجات بعد العمولة</div><div class="text-2xl font-extrabold text-brand">{{ egp(revenue) }}</div></div>
+    <div class="mt-4 grid grid-cols-3 gap-3">
+      <div class="card p-4"><div class="flex items-center gap-1.5 text-[13px] font-semibold text-mute"><Icon name="receipt" :size="15" /> طلبات شغالة</div><div class="mt-1 text-3xl font-extrabold text-coral">{{ num(open) }}</div></div>
+      <div class="card p-4"><div class="flex items-center gap-1.5 text-[13px] font-semibold text-mute"><Icon name="box" :size="15" /> كل الطلبات</div><div class="mt-1 text-3xl font-extrabold">{{ num(orders.length) }}</div></div>
+      <div class="card p-4"><div class="flex items-center gap-1.5 text-[13px] font-semibold text-mute"><Icon name="cash" :size="15" /> صافي المنتجات بعد العمولة</div><div class="mt-1 text-2xl font-extrabold text-brand">{{ egp(revenue) }}</div></div>
     </div>
     <div class="mt-6 flex flex-wrap gap-2">
       <button class="chip" :class="tab === 'orders' && 'chip-on'" @click="tab = 'orders'">الطلبات</button>
@@ -83,7 +83,7 @@ const wa = o => 'https://wa.me/' + String(o.phone).replace(/^0/, '20').replace(/
           <button v-if="flow[o.status]" class="btn !py-2" @click="step(o, flow[o.status])">{{ statusAr[flow[o.status]] }}</button>
         </div>
       </article>
-      <p v-if="!orders.length" class="card p-8 text-center text-mute">مفيش طلبات لسه. الصفحة بتتحدث لوحدها وهتنبهك بصوت لما يجيلك طلب.</p>
+      <div v-if="!orders.length" class="card p-10 text-center"><span class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-soft text-brand"><Icon name="bell" :size="24" /></span><p class="mt-3 font-extrabold">مفيش طلبات لسه</p><p class="mt-1 text-sm text-mute">الصفحة بتتحدث لوحدها وهتنبهك بصوت لما يجيلك طلب.</p></div>
     </div>
 
     <div v-else-if="tab === 'products'" class="mt-4">

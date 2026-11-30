@@ -9,11 +9,11 @@ async function createShop() { err.value = ''; try { const r = await api('/admin/
 onMounted(load)
 const patch = async (s, body) => { await api('/admin/shops/' + s.id, { method: 'PATCH', body }); load() }
 const pct = s => { const v = prompt('نسبة العمولة %', s.commission_pct); if (v !== null && v !== '') patch(s, { commission_pct: v }) }
-async function addCat() { if (!cat.value.name) return; await api('/admin/categories', { method: 'POST', body: cat.value }); cat.value = { name: '', icon: '' }; msg.value = 'تمت إضافة القسم' }
+async function addCat() { if (!cat.value.name) return; await api('/admin/categories', { method: 'POST', body: { name: cat.value.name } }); cat.value = { name: '', icon: '' }; msg.value = 'تمت إضافة القسم' }
 </script>
 <template>
   <p class="text-sm font-semibold text-mute">لوحة الإدارة</p>
-  <h1 class="mb-4 text-2xl font-extrabold">نظرة على السوق</h1>
+  <h1 class="mb-5 text-2xl font-extrabold">نظرة على السوق</h1>
   <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
     <div class="card p-4"><div class="text-sm text-mute">عدد الطلبات</div><div class="text-3xl font-extrabold">{{ num(stats.orders) }}</div></div>
     <div class="card p-4"><div class="text-sm text-mute">حجم المبيعات</div><div class="text-2xl font-extrabold">{{ egp(stats.gmv) }}</div></div>
@@ -51,6 +51,6 @@ async function addCat() { if (!cat.value.name) return; await api('/admin/categor
     </div>
   </div>
   <h2 class="mb-3 mt-8 text-xl font-extrabold">إضافة قسم</h2>
-  <form class="flex max-w-xl gap-3" @submit.prevent="addCat"><input v-model="cat.icon" class="field !w-24 text-center" placeholder="🏪" /><input v-model="cat.name" class="field" placeholder="اسم القسم" /><button class="btn">إضافة</button></form>
+  <form class="flex max-w-xl gap-3" @submit.prevent="addCat"><input v-model="cat.name" class="field" placeholder="اسم القسم (مثلا: مخبوزات)" /><button class="btn">إضافة</button></form>
   <p v-if="msg" class="mt-2 text-sm font-semibold text-emerald-700">{{ msg }}</p>
 </template>

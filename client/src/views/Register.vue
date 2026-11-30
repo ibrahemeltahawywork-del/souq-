@@ -11,7 +11,7 @@ async function go() {
 }
 </script>
 <template>
-  <form class="card mx-auto mt-4 max-w-lg space-y-4 p-7" @submit.prevent="go">
+  <form class="card fadeup mx-auto mt-6 max-w-lg space-y-4 p-7 sm:p-8" @submit.prevent="go">
     <h1 class="text-2xl font-extrabold">إنشاء حساب</h1>
     <div class="grid grid-cols-2 gap-1 rounded-xl bg-bg p-1 text-center font-bold">
       <button type="button" class="rounded-lg py-2" :class="f.role === 'customer' ? 'bg-white shadow-card' : 'text-mute'" @click="f.role = 'customer'">أنا زبون</button>

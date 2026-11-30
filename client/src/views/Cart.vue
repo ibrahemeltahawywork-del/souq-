@@ -15,19 +15,19 @@ async function order() {
 }
 </script>
 <template>
-  <h1 class="mb-4 text-2xl font-extrabold">إتمام الطلب</h1>
+  <h1 class="mb-5 text-2xl font-extrabold">إتمام الطلب</h1>
   <div v-if="!cart.items.length" class="card p-12 text-center">
     <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-soft text-brand"><Icon name="bag" :size="30" /></span>
-    <p class="mt-3 text-lg font-bold">السلة فاضية</p>
-    <p class="text-mute">اختار محل وضيف اللي نفسك فيه.</p>
-    <RouterLink to="/" class="btn mt-4">تصفح المحلات</RouterLink>
+    <p class="mt-4 text-lg font-extrabold">السلة فاضية</p>
+    <p class="mt-1 text-sm text-mute">اختار محل وضيف اللي نفسك فيه.</p>
+    <RouterLink to="/" class="btn mt-5">تصفح المحلات</RouterLink>
   </div>
   <div v-else class="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
     <div class="space-y-5">
-      <section class="card p-5">
-        <h2 class="mb-1 flex items-center gap-2 text-lg font-extrabold"><Icon name="pin" :size="20" class="text-brand" /> عنوان التوصيل</h2>
+      <section class="card p-5 sm:p-6">
+        <h2 class="mb-1 flex items-center gap-2 text-lg font-extrabold"><span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-soft text-brand"><Icon name="pin" :size="18" /></span> عنوان التوصيل</h2>
         <template v-if="auth.user">
-          <div class="mt-3 space-y-4">
+          <div class="mt-4 space-y-4">
             <div><label class="label">العنوان بالتفصيل</label><input v-model="address" class="field" placeholder="الشارع، أقرب علامة مميزة، رقم البيت" /></div>
             <div class="grid gap-4 sm:grid-cols-2">
               <div><label class="label">رقم الموبايل</label><input v-model="phone" class="field" inputmode="tel" /></div>
@@ -37,19 +37,19 @@ async function order() {
         </template>
         <p v-else class="mt-2 text-mute">سجّل دخولك عشان تكمل الطلب.</p>
       </section>
-      <section class="card p-5">
-        <h2 class="mb-1 flex items-center gap-2 text-lg font-extrabold"><Icon name="receipt" :size="20" class="text-brand" /> الدفع</h2>
-        <p class="mt-2 flex items-center gap-2 rounded-xl bg-brand-soft p-3 font-semibold text-brand-dark"><Icon name="check" :size="18" /> كاش عند الاستلام</p>
+      <section class="card p-5 sm:p-6">
+        <h2 class="mb-1 flex items-center gap-2 text-lg font-extrabold"><span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-soft text-brand"><Icon name="cash" :size="18" /></span> الدفع</h2>
+        <p class="mt-3 flex items-center gap-2 rounded-xl bg-emerald-50 p-3 font-bold text-emerald-700"><Icon name="check" :size="18" /> كاش عند الاستلام</p>
       </section>
     </div>
-    <aside class="card p-5 lg:sticky lg:top-24">
+    <aside class="card p-5 sm:p-6 lg:sticky lg:top-24">
       <h2 class="text-lg font-extrabold">ملخص الطلب</h2>
       <p class="text-sm text-mute">من {{ cart.shop.name }}</p>
       <div v-for="i in cart.items" :key="i.id" class="flex items-center gap-2 border-b border-gray-100 py-3">
-        <div class="flex items-center rounded-full border border-gray-200">
-          <button class="grid h-8 w-8 place-items-center text-brand" @click="changeQty(i.id, 1)"><Icon name="plus" :size="14" /></button>
+        <div class="flex items-center rounded-full border border-gray-200 bg-white">
+          <button class="grid h-8 w-8 place-items-center text-brand transition active:scale-90" aria-label="زيادة" @click="changeQty(i.id, 1)"><Icon name="plus" :size="14" /></button>
           <span class="w-5 text-center text-sm font-bold">{{ num(i.qty) }}</span>
-          <button class="grid h-8 w-8 place-items-center text-brand" @click="changeQty(i.id, -1)"><Icon name="minus" :size="14" /></button>
+          <button class="grid h-8 w-8 place-items-center text-brand transition active:scale-90" aria-label="نقص" @click="changeQty(i.id, -1)"><Icon name="minus" :size="14" /></button>
         </div>
         <span class="flex-1 text-sm font-semibold">{{ i.name }}</span>
         <span class="text-sm font-bold">{{ egp(i.price * i.qty) }}</span>
@@ -60,7 +60,7 @@ async function order() {
         <div class="flex justify-between border-t border-gray-100 pt-3 text-lg font-extrabold"><span>الإجمالي</span><span class="text-brand">{{ egp(total) }}</span></div>
       </div>
       <p v-if="err" class="mt-3 rounded-xl bg-coral/10 p-3 text-sm font-semibold text-coral">{{ err }}</p>
-      <button v-if="auth.user" class="btn mt-4 w-full !py-3.5 text-lg" :disabled="busy" @click="order">تأكيد الطلب</button>
+      <button v-if="auth.user" class="btn mt-4 w-full !py-3.5 text-lg" :disabled="busy" @click="order">{{ busy ? 'لحظة...' : 'تأكيد الطلب' }}</button>
       <RouterLink v-else to="/login" class="btn mt-4 w-full">تسجيل الدخول</RouterLink>
     </aside>
   </div>
