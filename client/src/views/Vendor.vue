@@ -56,7 +56,7 @@ const wa = o => 'https://wa.me/' + String(o.phone).replace(/^0/, '20').replace(/
     <div class="mt-5 grid grid-cols-3 gap-3">
       <div class="card p-4"><div class="text-sm text-mute">طلبات شغالة</div><div class="text-3xl font-extrabold text-coral">{{ num(open) }}</div></div>
       <div class="card p-4"><div class="text-sm text-mute">كل الطلبات</div><div class="text-3xl font-extrabold">{{ num(orders.length) }}</div></div>
-      <div class="card p-4"><div class="text-sm text-mute">صافي المبيعات المسلّمة</div><div class="text-2xl font-extrabold text-brand">{{ egp(revenue) }}</div></div>
+      <div class="card p-4"><div class="text-sm text-mute">صافي المنتجات بعد العمولة</div><div class="text-2xl font-extrabold text-brand">{{ egp(revenue) }}</div></div>
     </div>
     <div class="mt-6 flex flex-wrap gap-2">
       <button class="chip" :class="tab === 'orders' && 'chip-on'" @click="tab = 'orders'">الطلبات</button>
