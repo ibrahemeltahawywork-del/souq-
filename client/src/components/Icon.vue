@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 const props = defineProps({ name: String, size: { type: Number, default: 22 } })
-const map = { '🍔': 'food', '🛒': 'basket', '💊': 'cross', '🥬': 'leaf', '🏪': 'store' }
+const map = { '🍔': 'food', '🛒': 'basket', '💊': 'cross', '🥬': 'leaf', '🏪': 'store', '🍰': 'cake' }
 const key = computed(() => map[props.name] || props.name || 'store')
 const paths = {
   food: 'M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10M17 3v8',
@@ -27,6 +27,7 @@ const paths = {
   bolt: 'M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z',
   cash: 'M2.5 7h19v10h-19zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 9.5v.01M18 14.5v.01',
   star: 'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z',
+  cake: 'M4 21h16M6 21v-4h12v4M8 17v-5h8v5M10 12V9h4v3M12 6v3',
   phone: 'M5 3h4l1.5 5-2.5 1.5a12 12 0 0 0 6.5 6.5L16 13.5l5 1.5v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z'
 }
 </script>
