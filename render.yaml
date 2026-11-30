@@ -1,0 +1,16 @@
+# Render Blueprint: free test deploy (no card). Data resets on every restart/spin-down; demo data is re-seeded on boot.
+services:
+  - type: web
+    name: souq-baladna
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/categories
+    envVars:
+      - key: SEED_DEMO
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_FILE
+        value: /tmp/souq.db
+      - key: UPLOAD_DIR
+        value: /tmp/uploads

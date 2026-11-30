@@ -1,6 +1,6 @@
 import db, { hash, normPhone } from './db.js'
 // Demo accounts are always (re)created with their known passwords, even if the DB already has users.
-const prod = process.env.NODE_ENV === 'production'
+const prod = process.env.NODE_ENV === 'production' && process.env.SEED_DEMO !== '1' // SEED_DEMO=1 seeds the demo shops and accounts even in production (test hosting)
 if (prod && !process.env.ADMIN_PASSWORD) { console.log('production: set ADMIN_PASSWORD to create the admin account. Skipping seed.'); process.exit(0) }
 const demo = prod ? [['المدير', process.env.ADMIN_PHONE || '01000000000', process.env.ADMIN_PASSWORD, 'admin']] : [['المدير', '01000000000', 'admin123', 'admin'], ['أبو أحمد', '01000000001', '123456', 'vendor'], ['حاج سيد', '01000000002', '123456', 'vendor'], ['عميل تجريبي', '01000000003', '123456', 'customer']]
 if (prod) demo[0][1] = normPhone(demo[0][1])

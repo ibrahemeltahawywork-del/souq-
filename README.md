@@ -34,3 +34,6 @@ fly secrets set ADMIN_PASSWORD=... JWT_SECRET=...
 fly deploy --ha=false
 ```
 Env: `DB_FILE`, `UPLOAD_DIR` (both on the volume at /data), `JWT_SECRET`, `PORT`.
+
+### Free test hosting (Render, no card)
+`render.yaml` deploys one free web service from this repo (Dockerfile). Free instances have an ephemeral disk: DB and uploads reset on restart or after 15 min idle (about 1 min cold start), and `SEED_DEMO=1` re-seeds the demo shops and demo accounts on every boot. For real use, deploy to a host with a persistent volume (see Fly.io above).
