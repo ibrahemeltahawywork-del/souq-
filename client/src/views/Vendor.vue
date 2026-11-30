@@ -1,17 +1,19 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { api, statusAr, statusTone, egp, num } from '../api.js'
 import Icon from '../components/Icon.vue'
 import Cover from '../components/Cover.vue'
 import UploadButton from '../components/UploadButton.vue'
-const shop = ref(null), orders = ref([]), tab = ref('orders'), err = ref(''), saved = ref(''), alertMsg = ref('')
+const route = useRoute(), shopId = route.params.id, Q = shopId ? '?shop_id=' + shopId : ''
+const shop = ref(null), orders = ref([]), tab = ref(shopId ? 'products' : 'orders'), err = ref(''), saved = ref(''), alertMsg = ref('')
 const blank = () => ({ name: '', price: '', section: '', description: '', image_url: '' })
 const p = ref(blank()), info = ref({})
 const flow = { new: 'accepted', accepted: 'preparing', preparing: 'out_for_delivery', out_for_delivery: 'delivered' }
 let known = null, timer
-const loadShop = async () => { shop.value = await api('/vendor/shop'); info.value = { name: shop.value.name, description: shop.value.description, address: shop.value.address, phone: shop.value.phone, delivery_fee: shop.value.delivery_fee, min_order: shop.value.min_order, prep_min: shop.value.prep_min } }
+const loadShop = async () => { shop.value = await api('/vendor/shop' + Q); info.value = { name: shop.value.name, description: shop.value.description, address: shop.value.address, phone: shop.value.phone, delivery_fee: shop.value.delivery_fee, min_order: shop.value.min_order, prep_min: shop.value.prep_min } }
 const loadOrders = async () => {
-  orders.value = await api('/vendor/orders')
+  orders.value = await api('/vendor/orders' + Q)
   const ids = new Set(orders.value.map(o => o.id))
   if (known) { const fresh = orders.value.filter(o => !known.has(o.id)); if (fresh.length) newOrderAlert(fresh.length) }
   known = ids
@@ -33,13 +35,13 @@ onMounted(async () => {
 onUnmounted(() => { clearInterval(timer); document.title = 'سوق البلد' })
 const open = computed(() => orders.value.filter(o => !['delivered', 'cancelled'].includes(o.status)).length)
 const revenue = computed(() => orders.value.filter(o => o.status === 'delivered').reduce((a, o) => a + o.subtotal - o.commission, 0))
-async function add() { err.value = ''; try { await api('/vendor/products', { method: 'POST', body: p.value }); p.value = blank(); loadShop() } catch (e) { err.value = e.message } }
-const putProduct = async (x, body) => { await api('/vendor/products/' + x.id, { method: 'PUT', body }); loadShop() }
-const del = async x => { if (confirm('تحذف المنتج ده؟')) { await api('/vendor/products/' + x.id, { method: 'DELETE' }); loadShop() } }
+async function add() { err.value = ''; try { await api('/vendor/products' + Q, { method: 'POST', body: p.value }); p.value = blank(); loadShop() } catch (e) { err.value = e.message } }
+const putProduct = async (x, body) => { await api('/vendor/products/' + x.id + Q, { method: 'PUT', body }); loadShop() }
+const del = async x => { if (confirm('تحذف المنتج ده؟')) { await api('/vendor/products/' + x.id + Q, { method: 'DELETE' }); loadShop() } }
 const setPrice = x => { const v = prompt('السعر الجديد', x.price); if (v) putProduct(x, { price: v }) }
-const step = async (o, s) => { await api('/vendor/orders/' + o.id, { method: 'PATCH', body: { status: s } }); loadOrders() }
+const step = async (o, s) => { await api('/vendor/orders/' + o.id + Q, { method: 'PATCH', body: { status: s } }); loadOrders() }
 const removeShopImage = () => confirm('تحذف صورة المحل وترجع للصورة الافتراضية؟') && putShop({ image_url: '' })
-const putShop = async body => { await api('/vendor/shop', { method: 'PUT', body }); await loadShop() }
+const putShop = async body => { await api('/vendor/shop' + Q, { method: 'PUT', body }); await loadShop() }
 async function saveInfo() { saved.value = ''; try { await putShop(info.value); saved.value = 'تم الحفظ' } catch (e) { saved.value = e.message } }
 const wa = o => 'https://wa.me/' + String(o.phone).replace(/^0/, '20').replace(/\D/g, '')
 </script>
@@ -50,7 +52,7 @@ const wa = o => 'https://wa.me/' + String(o.phone).replace(/^0/, '20').replace(/
     </div>
     <div class="flex flex-wrap items-center gap-4">
       <div class="h-16 w-16 overflow-hidden rounded-2xl"><Cover :src="shop.image_url" :seed="shop.id" icon="store" square /></div>
-      <div class="flex-1"><p class="text-sm font-semibold text-mute">لوحة المحل</p><h1 class="text-2xl font-extrabold">{{ shop.name }}</h1></div>
+      <div class="flex-1"><p class="text-sm font-semibold text-mute"><RouterLink v-if="shopId" to="/admin" class="text-brand underline">← رجوع للإدارة</RouterLink><template v-else>لوحة المحل</template><template v-if="shopId"> · إدارة منيو المحل</template></p><h1 class="text-2xl font-extrabold">{{ shop.name }}</h1></div>
       <button class="rounded-full px-4 py-2 font-bold" :class="shop.is_open ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'" @click="putShop({ is_open: !shop.is_open })">{{ shop.is_open ? '● مفتوح للطلبات' : '○ مقفول' }}</button>
     </div>
     <p v-if="!shop.is_active" class="mt-4 rounded-xl bg-sun/30 p-3 font-semibold text-[#6b4b00]">المحل في انتظار موافقة الإدارة. مش هيظهر للزباين لحد ما يتفعّل.</p>

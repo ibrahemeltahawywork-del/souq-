@@ -42,7 +42,8 @@ function auth(...roles) {
     } catch { res.status(401).json({ error: 'سجل الدخول أولا' }) }
   }
 }
-const myShop = u => db.prepare('SELECT * FROM shops WHERE owner_id=?').get(u.id)
+// a vendor works on their own shop; an admin picks one with ?shop_id=
+const myShop = r => r.user.role === 'admin' ? db.prepare('SELECT * FROM shops WHERE id=?').get(Number(r.query.shop_id) || 0) : db.prepare('SELECT * FROM shops WHERE owner_id=?').get(r.user.id)
 
 // ---- auth
 app.post('/api/auth/register', wrap((req, res) => {
@@ -119,8 +120,8 @@ const withItems = rows => rows.map(o => ({ ...o, items: db.prepare('SELECT name,
 app.get('/api/orders', auth(), wrap((req, res) => res.json(withItems(db.prepare('SELECT o.*,s.name shop_name,s.id shop_id,(SELECT rating FROM reviews r WHERE r.order_id=o.id) my_rating FROM orders o JOIN shops s ON s.id=o.shop_id WHERE o.customer_id=? ORDER BY o.id DESC').all(req.user.id)))))
 
 // ---- vendor
-const V = auth('vendor')
-app.get('/api/vendor/shop', V, wrap((req, res) => { const s = myShop(req.user); s ? res.json({ ...s, products: db.prepare('SELECT * FROM products WHERE shop_id=? ORDER BY id DESC').all(s.id) }) : res.status(404).json({ error: 'لا يوجد محل' }) }))
+const V = auth('vendor', 'admin')
+app.get('/api/vendor/shop', V, wrap((req, res) => { const s = myShop(req); s ? res.json({ ...s, products: db.prepare('SELECT * FROM products WHERE shop_id=? ORDER BY id DESC').all(s.id) }) : res.status(404).json({ error: 'لا يوجد محل' }) }))
 // delete an uploaded file once nothing references it any more
 function dropUpload(url) {
   const m = /^\/uploads\/([\w.-]+)$/.exec(url || ''); if (!m) return
@@ -128,30 +129,30 @@ function dropUpload(url) {
   if (!used) fs.unlink(path.join(uploadDir, m[1]), () => {})
 }
 app.put('/api/vendor/shop', V, wrap((req, res) => {
-  const s = myShop(req.user); const b = req.body
+  const s = myShop(req); const b = req.body
   db.prepare('UPDATE shops SET name=?,description=?,address=?,phone=?,delivery_fee=?,min_order=?,image_url=?,is_open=?,prep_min=? WHERE id=?').run(b.name || s.name, b.description ?? s.description, b.address ?? s.address, b.phone ?? s.phone, Number(b.delivery_fee ?? s.delivery_fee), Number(b.min_order ?? s.min_order), b.image_url === undefined ? s.image_url : cleanUrl(b.image_url), b.is_open === undefined ? s.is_open : (b.is_open ? 1 : 0), b.prep_min === undefined ? s.prep_min : Math.min(180, Math.max(5, Math.round(Number(b.prep_min)) || 30)), s.id)
   if (s.image_url !== cleanUrl(b.image_url ?? s.image_url)) dropUpload(s.image_url)
   res.json({ ok: true })
 }))
 app.post('/api/vendor/products', V, wrap((req, res) => {
-  const s = myShop(req.user); const { name, price, description, section, image_url } = req.body
+  const s = myShop(req); const { name, price, description, section, image_url } = req.body
   if (!name || !(Number(price) >= 0)) return res.status(400).json({ error: 'الاسم والسعر مطلوبين' })
   const id = db.prepare('INSERT INTO products(shop_id,name,description,price,section,image_url) VALUES(?,?,?,?,?,?)').run(s.id, name, description || '', Number(price), section || '', cleanUrl(image_url)).lastInsertRowid
   res.json({ id })
 }))
 app.put('/api/vendor/products/:id', V, wrap((req, res) => {
-  const s = myShop(req.user); const p = db.prepare('SELECT * FROM products WHERE id=? AND shop_id=?').get(req.params.id, s.id)
+  const s = myShop(req); const p = db.prepare('SELECT * FROM products WHERE id=? AND shop_id=?').get(req.params.id, s.id)
   if (!p) return res.status(404).json({ error: 'مش موجود' }); const b = req.body
   db.prepare('UPDATE products SET name=?,description=?,price=?,section=?,image_url=?,available=? WHERE id=?').run(b.name ?? p.name, b.description ?? p.description, Number(b.price ?? p.price), b.section ?? p.section, b.image_url === undefined ? p.image_url : cleanUrl(b.image_url), b.available === undefined ? p.available : (b.available ? 1 : 0), p.id)
   if (b.image_url !== undefined && p.image_url !== cleanUrl(b.image_url)) dropUpload(p.image_url)
   res.json({ ok: true })
 }))
-app.delete('/api/vendor/products/:id', V, wrap((req, res) => { const old = db.prepare('SELECT image_url FROM products WHERE id=? AND shop_id=?').get(req.params.id, myShop(req.user).id); db.prepare('DELETE FROM products WHERE id=? AND shop_id=?').run(req.params.id, myShop(req.user).id); dropUpload(old?.image_url); res.json({ ok: true }) }))
-app.get('/api/vendor/orders', V, wrap((req, res) => res.json(withItems(db.prepare('SELECT o.*,u.name customer_name FROM orders o JOIN users u ON u.id=o.customer_id WHERE o.shop_id=? ORDER BY o.id DESC').all(myShop(req.user).id)))))
+app.delete('/api/vendor/products/:id', V, wrap((req, res) => { const old = db.prepare('SELECT image_url FROM products WHERE id=? AND shop_id=?').get(req.params.id, myShop(req).id); db.prepare('DELETE FROM products WHERE id=? AND shop_id=?').run(req.params.id, myShop(req).id); dropUpload(old?.image_url); res.json({ ok: true }) }))
+app.get('/api/vendor/orders', V, wrap((req, res) => res.json(withItems(db.prepare('SELECT o.*,u.name customer_name FROM orders o JOIN users u ON u.id=o.customer_id WHERE o.shop_id=? ORDER BY o.id DESC').all(myShop(req).id)))))
 const STATUSES = ['new', 'accepted', 'preparing', 'out_for_delivery', 'delivered', 'cancelled']
 app.patch('/api/vendor/orders/:id', V, wrap((req, res) => {
   if (!STATUSES.includes(req.body.status)) return res.status(400).json({ error: 'حالة غير صحيحة' })
-  const r = db.prepare('UPDATE orders SET status=? WHERE id=? AND shop_id=?').run(req.body.status, req.params.id, myShop(req.user).id)
+  const r = db.prepare('UPDATE orders SET status=? WHERE id=? AND shop_id=?').run(req.body.status, req.params.id, myShop(req).id)
   r.changes ? res.json({ ok: true }) : res.status(404).json({ error: 'مش موجود' })
 }))
 
@@ -166,6 +167,21 @@ app.get('/api/admin/shops', A, wrap((_, res) => res.json(db.prepare(`SELECT s.*,
   (SELECT COUNT(*) FROM orders o WHERE o.shop_id=s.id AND o.status!='cancelled') orders,
   (SELECT COALESCE(SUM(commission),0) FROM orders o WHERE o.shop_id=s.id AND o.status!='cancelled') commission_earned
   FROM shops s JOIN categories c ON c.id=s.category_id JOIN users u ON u.id=s.owner_id ORDER BY s.is_active, s.id DESC`).all())))
+app.post('/api/admin/shops', A, wrap((req, res) => {
+  const { owner_name, password, shop = {} } = req.body
+  const phone = normPhone(req.body.phone)
+  if (!owner_name || String(owner_name).length > 60 || !/^\+?\d{10,15}$/.test(phone) || !password || String(password).length < 6) return res.status(400).json({ error: 'اكتب اسم صاحب المحل ورقم موبايل صحيح وكلمة سر 6 حروف على الأقل' })
+  if (!shop.name || String(shop.name).length > 80 || !db.prepare('SELECT 1 FROM categories WHERE id=?').get(shop.category_id)) return res.status(400).json({ error: 'اكتب اسم المحل واختار القسم' })
+  if (db.prepare('SELECT 1 FROM users WHERE phone=?').get(phone)) return res.status(409).json({ error: 'الموبايل ده مسجل قبل كده' })
+  const pct = shop.commission_pct === undefined || shop.commission_pct === '' ? 10 : Number(shop.commission_pct)
+  if (!(pct >= 0 && pct <= 100)) return res.status(400).json({ error: 'نسبة العمولة غير صحيحة' })
+  const id = db.transaction(() => {
+    const uid = db.prepare('INSERT INTO users(name,phone,password_hash,role) VALUES(?,?,?,?)').run(String(owner_name).slice(0, 60), phone, hash(password), 'vendor').lastInsertRowid
+    return db.prepare('INSERT INTO shops(owner_id,category_id,name,description,address,phone,delivery_fee,min_order,prep_min,commission_pct,is_active) VALUES(?,?,?,?,?,?,?,?,?,?,1)')
+      .run(uid, shop.category_id, String(shop.name).slice(0, 80), String(shop.description || '').slice(0, 200), String(shop.address || '').slice(0, 200), phone, Number(shop.delivery_fee) || 0, Number(shop.min_order) || 0, Math.min(180, Math.max(5, Number(shop.prep_min) || 30)), pct).lastInsertRowid
+  })()
+  res.json({ id })
+}))
 app.patch('/api/admin/shops/:id', A, wrap((req, res) => {
   const s = db.prepare('SELECT * FROM shops WHERE id=?').get(req.params.id); if (!s) return res.status(404).json({ error: 'مش موجود' })
   const pct = Number(req.body.commission_pct ?? s.commission_pct)

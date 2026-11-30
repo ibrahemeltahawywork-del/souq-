@@ -11,6 +11,7 @@ const routes = [
   { path: '/login', component: () => import('./views/Login.vue') },
   { path: '/register', component: () => import('./views/Register.vue') },
   { path: '/vendor', component: () => import('./views/Vendor.vue'), meta: { role: ['vendor'] } },
+  { path: '/admin/shop/:id', component: () => import('./views/Vendor.vue'), meta: { role: ['admin'] } },
   { path: '/admin', component: () => import('./views/Admin.vue'), meta: { role: ['admin'] } }
 ]
 const router = createRouter({ history: createWebHistory(), routes })
