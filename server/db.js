@@ -16,6 +16,8 @@ CREATE INDEX IF NOT EXISTS idx_products_shop ON products(shop_id);
 CREATE INDEX IF NOT EXISTS idx_orders_shop ON orders(shop_id);
 CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id);
 `)
+// lightweight migrations: add image_url columns on older databases
+for (const t of ['shops', 'products']) if (!db.prepare(`PRAGMA table_info(${t})`).all().some(c => c.name === 'image_url')) db.exec(`ALTER TABLE ${t} ADD COLUMN image_url TEXT DEFAULT ''`)
 export const hash = p => bcrypt.hashSync(p, 10)
 export const check = (p, h) => bcrypt.compareSync(p, h)
 export default db

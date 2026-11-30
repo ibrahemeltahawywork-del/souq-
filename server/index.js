@@ -10,6 +10,7 @@ const SECRET = process.env.JWT_SECRET || 'change-me-in-production'
 const app = express()
 app.use(cors()); app.use(express.json())
 const wrap = fn => (req, res) => { try { fn(req, res) } catch (e) { console.error(e); res.status(500).json({ error: 'خطأ في السيرفر' }) } }
+const cleanUrl = u => (/^(https?:\/\/|\/)/.test(String(u || '').trim()) ? String(u).trim().slice(0, 500) : '')
 const sign = u => jwt.sign({ id: u.id, role: u.role }, SECRET, { expiresIn: '30d' })
 const pub = u => ({ id: u.id, name: u.name, phone: u.phone, role: u.role })
 
@@ -54,16 +55,16 @@ app.get('/api/me', auth(), wrap((req, res) => res.json(pub(req.user))))
 app.get('/api/categories', wrap((_, res) => res.json(db.prepare('SELECT * FROM categories').all())))
 app.get('/api/shops', wrap((req, res) => {
   const { category, q } = req.query
-  let sql = `SELECT s.id,s.name,s.description,s.address,s.delivery_fee,s.min_order,s.category_id,c.name category_name,c.icon FROM shops s JOIN categories c ON c.id=s.category_id WHERE s.is_active=1`
+  let sql = `SELECT s.id,s.name,s.description,s.address,s.image_url,s.delivery_fee,s.min_order,s.category_id,c.name category_name,c.icon FROM shops s JOIN categories c ON c.id=s.category_id WHERE s.is_active=1`
   const args = []
   if (category) { sql += ' AND s.category_id=?'; args.push(category) }
   if (q) { sql += ' AND (s.name LIKE ? OR s.description LIKE ? OR EXISTS(SELECT 1 FROM products p WHERE p.shop_id=s.id AND p.available=1 AND p.name LIKE ?))'; args.push(`%${q}%`, `%${q}%`, `%${q}%`) }
   res.json(db.prepare(sql + ' ORDER BY s.name').all(...args))
 }))
 app.get('/api/shops/:id', wrap((req, res) => {
-  const s = db.prepare('SELECT s.id,s.name,s.description,s.address,s.delivery_fee,s.min_order,c.name category_name FROM shops s JOIN categories c ON c.id=s.category_id WHERE s.id=? AND s.is_active=1').get(req.params.id)
+  const s = db.prepare('SELECT s.id,s.name,s.description,s.address,s.image_url,s.delivery_fee,s.min_order,s.category_id,c.name category_name,c.icon FROM shops s JOIN categories c ON c.id=s.category_id WHERE s.id=? AND s.is_active=1').get(req.params.id)
   if (!s) return res.status(404).json({ error: 'المحل مش موجود' })
-  s.products = db.prepare('SELECT id,name,description,price,section FROM products WHERE shop_id=? AND available=1 ORDER BY section,id').all(s.id)
+  s.products = db.prepare('SELECT id,name,description,price,section,image_url FROM products WHERE shop_id=? AND available=1 ORDER BY section,id').all(s.id)
   res.json(s)
 }))
 
@@ -101,19 +102,19 @@ const V = auth('vendor')
 app.get('/api/vendor/shop', V, wrap((req, res) => { const s = myShop(req.user); s ? res.json({ ...s, products: db.prepare('SELECT * FROM products WHERE shop_id=? ORDER BY id DESC').all(s.id) }) : res.status(404).json({ error: 'لا يوجد محل' }) }))
 app.put('/api/vendor/shop', V, wrap((req, res) => {
   const s = myShop(req.user); const b = req.body
-  db.prepare('UPDATE shops SET name=?,description=?,address=?,phone=?,delivery_fee=?,min_order=? WHERE id=?').run(b.name || s.name, b.description ?? s.description, b.address ?? s.address, b.phone ?? s.phone, Number(b.delivery_fee ?? s.delivery_fee), Number(b.min_order ?? s.min_order), s.id)
+  db.prepare('UPDATE shops SET name=?,description=?,address=?,phone=?,delivery_fee=?,min_order=?,image_url=? WHERE id=?').run(b.name || s.name, b.description ?? s.description, b.address ?? s.address, b.phone ?? s.phone, Number(b.delivery_fee ?? s.delivery_fee), Number(b.min_order ?? s.min_order), b.image_url === undefined ? s.image_url : cleanUrl(b.image_url), s.id)
   res.json({ ok: true })
 }))
 app.post('/api/vendor/products', V, wrap((req, res) => {
-  const s = myShop(req.user); const { name, price, description, section } = req.body
+  const s = myShop(req.user); const { name, price, description, section, image_url } = req.body
   if (!name || !(Number(price) >= 0)) return res.status(400).json({ error: 'الاسم والسعر مطلوبين' })
-  const id = db.prepare('INSERT INTO products(shop_id,name,description,price,section) VALUES(?,?,?,?,?)').run(s.id, name, description || '', Number(price), section || '').lastInsertRowid
+  const id = db.prepare('INSERT INTO products(shop_id,name,description,price,section,image_url) VALUES(?,?,?,?,?,?)').run(s.id, name, description || '', Number(price), section || '', cleanUrl(image_url)).lastInsertRowid
   res.json({ id })
 }))
 app.put('/api/vendor/products/:id', V, wrap((req, res) => {
   const s = myShop(req.user); const p = db.prepare('SELECT * FROM products WHERE id=? AND shop_id=?').get(req.params.id, s.id)
   if (!p) return res.status(404).json({ error: 'مش موجود' }); const b = req.body
-  db.prepare('UPDATE products SET name=?,description=?,price=?,section=?,available=? WHERE id=?').run(b.name ?? p.name, b.description ?? p.description, Number(b.price ?? p.price), b.section ?? p.section, b.available === undefined ? p.available : (b.available ? 1 : 0), p.id)
+  db.prepare('UPDATE products SET name=?,description=?,price=?,section=?,image_url=?,available=? WHERE id=?').run(b.name ?? p.name, b.description ?? p.description, Number(b.price ?? p.price), b.section ?? p.section, b.image_url === undefined ? p.image_url : cleanUrl(b.image_url), b.available === undefined ? p.available : (b.available ? 1 : 0), p.id)
   res.json({ ok: true })
 }))
 app.delete('/api/vendor/products/:id', V, wrap((req, res) => { db.prepare('DELETE FROM products WHERE id=? AND shop_id=?').run(req.params.id, myShop(req.user).id); res.json({ ok: true }) }))

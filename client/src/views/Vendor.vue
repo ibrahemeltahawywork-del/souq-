@@ -1,13 +1,18 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { api, statusAr, statusTone, egp, num } from '../api.js'
-const shop = ref(null), orders = ref([]), tab = ref('orders'), p = ref({ name: '', price: '', section: '', description: '' }), err = ref('')
+import Icon from '../components/Icon.vue'
+import Cover from '../components/Cover.vue'
+const shop = ref(null), orders = ref([]), tab = ref('orders'), err = ref('')
+const blank = () => ({ name: '', price: '', section: '', description: '', image_url: '' })
+const p = ref(blank()), cover = ref('')
 const flow = { new: 'accepted', accepted: 'preparing', preparing: 'out_for_delivery', out_for_delivery: 'delivered' }
-const load = async () => { shop.value = await api('/vendor/shop'); orders.value = await api('/vendor/orders') }
+const load = async () => { shop.value = await api('/vendor/shop'); cover.value = shop.value.image_url || ''; orders.value = await api('/vendor/orders') }
 onMounted(load)
 const open = computed(() => orders.value.filter(o => !['delivered', 'cancelled'].includes(o.status)).length)
 const revenue = computed(() => orders.value.filter(o => o.status === 'delivered').reduce((a, o) => a + o.subtotal - o.commission, 0))
-async function add() { err.value = ''; try { await api('/vendor/products', { method: 'POST', body: p.value }); p.value = { name: '', price: '', section: '', description: '' }; load() } catch (e) { err.value = e.message } }
+async function add() { err.value = ''; try { await api('/vendor/products', { method: 'POST', body: p.value }); p.value = blank(); load() } catch (e) { err.value = e.message } }
+const saveCover = async () => { await api('/vendor/shop', { method: 'PUT', body: { image_url: cover.value } }); load() }
 const toggle = async x => { await api('/vendor/products/' + x.id, { method: 'PUT', body: { available: !x.available } }); load() }
 const del = async x => { if (confirm('تحذف المنتج ده؟')) { await api('/vendor/products/' + x.id, { method: 'DELETE' }); load() } }
 const setPrice = async x => { const v = prompt('السعر الجديد', x.price); if (v) { await api('/vendor/products/' + x.id, { method: 'PUT', body: { price: v } }); load() } }
@@ -15,53 +20,66 @@ const step = async (o, s) => { await api('/vendor/orders/' + o.id, { method: 'PA
 </script>
 <template>
   <div v-if="shop">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div><p class="text-sm font-bold text-ink/50">لوحة المحل</p><h1 class="font-display text-4xl font-bold">{{ shop.name }}</h1></div>
+    <div class="flex items-center gap-4">
+      <div class="h-16 w-16 overflow-hidden rounded-2xl"><Cover :src="shop.image_url" :seed="shop.id" icon="store" square /></div>
+      <div><p class="text-sm font-semibold text-mute">لوحة المحل</p><h1 class="text-2xl font-extrabold">{{ shop.name }}</h1></div>
     </div>
-    <p v-if="!shop.is_active" class="mt-4 border-2 border-saffron bg-saffron/20 p-3 font-medium">المحل في انتظار موافقة الإدارة. مش هيظهر للزباين لحد ما يتفعّل.</p>
+    <p v-if="!shop.is_active" class="mt-4 rounded-xl bg-sun/30 p-3 font-semibold text-[#6b4b00]">المحل في انتظار موافقة الإدارة. مش هيظهر للزباين لحد ما يتفعّل.</p>
     <div class="mt-5 grid grid-cols-3 gap-3">
-      <div class="panel p-4"><div class="text-sm text-ink/60">طلبات شغالة</div><div class="text-3xl font-bold text-brick">{{ num(open) }}</div></div>
-      <div class="panel p-4"><div class="text-sm text-ink/60">كل الطلبات</div><div class="text-3xl font-bold">{{ num(orders.length) }}</div></div>
-      <div class="panel p-4"><div class="text-sm text-ink/60">صافي المبيعات المسلّمة</div><div class="text-2xl font-bold">{{ egp(revenue) }}</div></div>
+      <div class="card p-4"><div class="text-sm text-mute">طلبات شغالة</div><div class="text-3xl font-extrabold text-coral">{{ num(open) }}</div></div>
+      <div class="card p-4"><div class="text-sm text-mute">كل الطلبات</div><div class="text-3xl font-extrabold">{{ num(orders.length) }}</div></div>
+      <div class="card p-4"><div class="text-sm text-mute">صافي المبيعات المسلّمة</div><div class="text-2xl font-extrabold text-brand">{{ egp(revenue) }}</div></div>
     </div>
-    <div class="mt-6 flex border-b-2 border-ink">
-      <button class="px-5 py-2 font-bold" :class="tab === 'orders' ? 'bg-ink text-paper' : 'hover:bg-sand'" @click="tab = 'orders'">الطلبات</button>
-      <button class="px-5 py-2 font-bold" :class="tab === 'products' ? 'bg-ink text-paper' : 'hover:bg-sand'" @click="tab = 'products'">المنتجات ({{ num(shop.products.length) }})</button>
+    <div class="mt-6 flex gap-2">
+      <button class="chip" :class="tab === 'orders' && 'chip-on'" @click="tab = 'orders'">الطلبات</button>
+      <button class="chip" :class="tab === 'products' && 'chip-on'" @click="tab = 'products'">المنتجات ({{ num(shop.products.length) }})</button>
+      <button class="chip" :class="tab === 'shop' && 'chip-on'" @click="tab = 'shop'">بيانات المحل</button>
     </div>
-    <div v-if="tab === 'orders'" class="mt-5 space-y-4">
-      <article v-for="o in orders" :key="o.id" class="panel border-s-8 p-4" :class="o.status === 'new' ? '!border-s-brick' : ''">
+
+    <div v-if="tab === 'orders'" class="mt-4 space-y-3">
+      <article v-for="o in orders" :key="o.id" class="card p-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-lg font-bold">طلب {{ num(o.id) }} · {{ o.customer_name }}</h3>
-          <span class="px-3 py-1 text-sm font-bold" :class="statusTone[o.status]">{{ statusAr[o.status] }}</span>
+          <h3 class="font-extrabold">طلب {{ num(o.id) }} · {{ o.customer_name }}</h3>
+          <span class="rounded-full px-3 py-1 text-sm font-bold" :class="statusTone[o.status]">{{ statusAr[o.status] }}</span>
         </div>
-        <p class="mt-2">{{ o.items.map(i => i.name + ' × ' + num(i.qty)).join('، ') }}</p>
-        <p class="mt-1 text-sm text-ink/70">{{ o.address }} · {{ o.phone }}<span v-if="o.note"> · {{ o.note }}</span></p>
+        <p class="mt-2 font-semibold">{{ o.items.map(i => num(i.qty) + ' × ' + i.name).join('، ') }}</p>
+        <p class="mt-1 text-sm text-mute">{{ o.address }} · {{ o.phone }}<span v-if="o.note"> · {{ o.note }}</span></p>
         <div class="mt-3 flex flex-wrap items-center gap-3">
-          <b>{{ egp(o.total) }}</b><span class="text-sm text-ink/50">عمولة المنصة {{ egp(o.commission) }}</span>
+          <b>{{ egp(o.total) }}</b><span class="text-sm text-mute">عمولة المنصة {{ egp(o.commission) }}</span>
           <span class="flex-1"></span>
-          <button v-if="['new', 'accepted'].includes(o.status)" class="btn-ghost" @click="step(o, 'cancelled')">إلغاء</button>
-          <button v-if="flow[o.status]" class="btn !py-1.5" @click="step(o, flow[o.status])">{{ statusAr[flow[o.status]] }}</button>
+          <button v-if="['new', 'accepted'].includes(o.status)" class="btn-line" @click="step(o, 'cancelled')">إلغاء</button>
+          <button v-if="flow[o.status]" class="btn !py-2" @click="step(o, flow[o.status])">{{ statusAr[flow[o.status]] }}</button>
         </div>
       </article>
-      <p v-if="!orders.length" class="border-2 border-dashed border-ink/40 p-8 text-center text-ink/60">مفيش طلبات لسه.</p>
+      <p v-if="!orders.length" class="card p-8 text-center text-mute">مفيش طلبات لسه.</p>
     </div>
-    <div v-else class="mt-5">
-      <form class="panel mb-5 grid gap-3 p-4 sm:grid-cols-[2fr_1fr_1fr_auto]" @submit.prevent="add">
+
+    <div v-else-if="tab === 'products'" class="mt-4">
+      <form class="card mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4" @submit.prevent="add">
         <input v-model="p.name" class="field" placeholder="اسم المنتج" />
         <input v-model="p.price" class="field" placeholder="السعر" inputmode="decimal" />
-        <input v-model="p.section" class="field" placeholder="القسم" />
-        <button class="btn">إضافة</button>
-        <p v-if="err" class="text-sm text-brick sm:col-span-4">{{ err }}</p>
+        <input v-model="p.section" class="field" placeholder="القسم (مثلا: مشروبات)" />
+        <input v-model="p.image_url" class="field" dir="ltr" placeholder="رابط صورة (اختياري)" />
+        <button class="btn sm:col-span-2 lg:col-span-4">إضافة منتج</button>
+        <p v-if="err" class="text-sm font-semibold text-coral sm:col-span-2 lg:col-span-4">{{ err }}</p>
       </form>
-      <div class="border-2 border-ink bg-[#FBF6EC]">
-        <div v-for="x in shop.products" :key="x.id" class="flex flex-wrap items-center gap-3 border-b border-ink/20 px-4 py-3 last:border-0" :class="!x.available && 'opacity-45'">
-          <span class="flex-1 font-bold">{{ x.name }} <small class="font-normal text-ink/50">{{ x.section }}</small></span>
-          <span class="text-lg font-bold">{{ egp(x.price) }}</span>
-          <button class="btn-ghost" @click="setPrice(x)">السعر</button>
-          <button class="btn-ghost" @click="toggle(x)">{{ x.available ? 'إخفاء' : 'إظهار' }}</button>
-          <button class="btn-ghost" @click="del(x)">حذف</button>
+      <div class="card divide-y divide-gray-100">
+        <div v-for="x in shop.products" :key="x.id" class="flex flex-wrap items-center gap-3 p-3" :class="!x.available && 'opacity-50'">
+          <div class="h-12 w-12 overflow-hidden rounded-xl"><Cover :src="x.image_url" :seed="x.id" icon="store" square /></div>
+          <div class="min-w-[8rem] flex-1"><div class="font-bold">{{ x.name }}</div><div class="text-xs text-mute">{{ x.section }}</div></div>
+          <span class="font-extrabold text-brand">{{ egp(x.price) }}</span>
+          <button class="btn-soft" @click="setPrice(x)">السعر</button>
+          <button class="btn-line" @click="toggle(x)">{{ x.available ? 'إخفاء' : 'إظهار' }}</button>
+          <button class="btn-line !text-coral" @click="del(x)"><Icon name="trash" :size="16" /></button>
         </div>
       </div>
     </div>
+
+    <form v-else class="card mt-4 max-w-xl space-y-3 p-5" @submit.prevent="saveCover">
+      <label class="label">رابط صورة المحل</label>
+      <input v-model="cover" class="field" dir="ltr" placeholder="https://..." />
+      <p class="text-sm text-mute">اللينك لازم يبدأ بـ https. لو سيبته فاضي هيظهر شكل ملون بأيقونة القسم.</p>
+      <button class="btn">حفظ</button>
+    </form>
   </div>
 </template>

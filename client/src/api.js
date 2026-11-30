@@ -27,5 +27,5 @@ export const statusAr = { new: 'جديد', accepted: 'تم القبول', prepar
 
 export const egp = n => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م'
 export const num = n => Number(n || 0).toLocaleString('ar-EG')
-export const statusTone = { new: 'bg-brick text-paper', accepted: 'bg-saffron text-ink', preparing: 'bg-saffron text-ink', out_for_delivery: 'bg-ink text-paper', delivered: 'bg-olive text-paper', cancelled: 'bg-line text-ink' }
+export const statusTone = { new: 'bg-coral/10 text-coral', accepted: 'bg-sun/30 text-[#8a6100]', preparing: 'bg-sun/30 text-[#8a6100]', out_for_delivery: 'bg-brand-soft text-brand', delivered: 'bg-emerald-100 text-emerald-700', cancelled: 'bg-gray-100 text-gray-500' }
 export const steps = ['new', 'accepted', 'preparing', 'out_for_delivery', 'delivered']

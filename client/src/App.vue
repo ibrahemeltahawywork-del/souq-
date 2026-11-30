@@ -1,41 +1,40 @@
 <script setup>
-import { auth, setAuth, cartCount } from './api.js'
+import { ref } from 'vue'
+import { auth, setAuth, cartCount, cartSubtotal, egp } from './api.js'
 import { useRouter } from 'vue-router'
 import Icon from './components/Icon.vue'
-const router = useRouter()
-const logout = () => { setAuth(null, null); router.push('/') }
+const router = useRouter(), menu = ref(false)
+const logout = () => { menu.value = false; setAuth(null, null); router.push('/') }
 </script>
 <template>
-  <header class="sticky top-0 z-20 border-b-2 border-ink bg-paper/95 backdrop-blur">
-    <div class="pattern h-2"></div>
+  <header class="sticky top-0 z-30 bg-white shadow-[0_1px_0_#e6eaed]">
     <nav class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-      <RouterLink to="/" class="flex items-center gap-2">
-        <span class="grid h-10 w-10 place-items-center border-2 border-ink bg-brick text-paper shadow-stallsm"><Icon name="store" :size="22" /></span>
-        <span class="font-display text-2xl font-bold leading-none">سوق البلد</span>
+      <RouterLink to="/" class="flex items-center gap-2.5">
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand text-white"><Icon name="bag" :size="22" /></span>
+        <span class="text-2xl font-extrabold tracking-tight text-brand">سوق<span class="text-ink">البلد</span></span>
       </RouterLink>
+      <span class="hidden items-center gap-1.5 rounded-full bg-bg px-3 py-1.5 text-sm font-semibold text-mute md:flex"><Icon name="pin" :size="16" /> التوصيل لحد باب بيتك</span>
       <span class="flex-1"></span>
-      <template v-if="auth.user">
-        <RouterLink v-if="auth.user.role === 'vendor'" to="/vendor" class="hidden font-bold hover:text-brick sm:block">لوحة المحل</RouterLink>
-        <RouterLink v-if="auth.user.role === 'admin'" to="/admin" class="hidden font-bold hover:text-brick sm:block">الإدارة</RouterLink>
-        <RouterLink to="/orders" class="hidden font-bold hover:text-brick sm:block">طلباتي</RouterLink>
-        <button class="hidden text-sm text-ink/60 hover:text-brick sm:block" @click="logout">خروج</button>
-      </template>
-      <template v-else>
-        <RouterLink to="/login" class="font-bold hover:text-brick">دخول</RouterLink>
-        <RouterLink to="/register" class="btn-ghost hidden sm:inline-flex">حساب جديد</RouterLink>
-      </template>
-      <RouterLink to="/cart" class="relative border-2 border-ink bg-saffron p-2 shadow-stallsm" aria-label="السلة">
-        <Icon name="bag" />
-        <span v-if="cartCount" class="absolute -top-2 -start-2 grid h-5 min-w-5 place-items-center bg-ink px-1 text-xs font-bold text-paper">{{ cartCount.toLocaleString('ar-EG') }}</span>
+      <div class="relative">
+        <button v-if="auth.user" class="flex items-center gap-2 rounded-full border border-gray-200 py-1.5 pe-3 ps-1.5 font-bold" @click="menu = !menu">
+          <span class="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-brand"><Icon name="user" :size="18" /></span>
+          <span class="hidden max-w-[8rem] truncate text-sm sm:block">{{ auth.user.name }}</span>
+        </button>
+        <RouterLink v-else to="/login" class="btn-line whitespace-nowrap">دخول</RouterLink>
+        <div v-if="menu" class="absolute end-0 mt-2 w-52 overflow-hidden rounded-2xl bg-white py-1 shadow-lift" @click="menu = false">
+          <RouterLink to="/orders" class="block px-4 py-2.5 font-semibold hover:bg-bg">طلباتي</RouterLink>
+          <RouterLink v-if="auth.user?.role === 'vendor'" to="/vendor" class="block px-4 py-2.5 font-semibold hover:bg-bg">لوحة المحل</RouterLink>
+          <RouterLink v-if="auth.user?.role === 'admin'" to="/admin" class="block px-4 py-2.5 font-semibold hover:bg-bg">الإدارة</RouterLink>
+          <button class="block w-full px-4 py-2.5 text-start font-semibold text-coral hover:bg-bg" @click="logout">تسجيل الخروج</button>
+        </div>
+      </div>
+      <RouterLink to="/cart" class="flex items-center gap-2 whitespace-nowrap rounded-full bg-ink py-2 pe-4 ps-3 font-bold text-white">
+        <Icon name="bag" :size="20" />
+        <span class="hidden text-sm sm:inline">{{ cartCount ? egp(cartSubtotal) : 'السلة' }}</span>
+        <span v-if="cartCount" class="grid h-5 min-w-5 place-items-center rounded-full bg-sun px-1 text-xs font-extrabold text-ink">{{ cartCount.toLocaleString('ar-EG') }}</span>
       </RouterLink>
     </nav>
-    <div v-if="auth.user" class="flex gap-4 border-t border-line px-4 py-1.5 text-sm sm:hidden">
-      <RouterLink to="/orders">طلباتي</RouterLink>
-      <RouterLink v-if="auth.user.role === 'vendor'" to="/vendor">لوحة المحل</RouterLink>
-      <RouterLink v-if="auth.user.role === 'admin'" to="/admin">الإدارة</RouterLink>
-      <button class="ms-auto text-ink/60" @click="logout">خروج</button>
-    </div>
   </header>
-  <main class="mx-auto max-w-6xl px-4 pb-24 pt-6"><RouterView /></main>
-  <footer class="pattern mt-8 py-6 text-center text-sm text-paper/70">سوق البلد · بنوصّل من محلات بلدك لحد بابك</footer>
+  <main class="mx-auto max-w-6xl px-4 pb-28 pt-5"><RouterView /></main>
+  <footer class="border-t border-gray-200 bg-white py-6 text-center text-sm text-mute">سوق البلد · اطلب من محلات بلدك والدفع كاش عند الاستلام</footer>
 </template>

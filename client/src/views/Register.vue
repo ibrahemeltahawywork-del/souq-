@@ -11,11 +11,11 @@ async function go() {
 }
 </script>
 <template>
-  <form class="panel mx-auto max-w-lg space-y-4 p-8" @submit.prevent="go">
-    <h1 class="font-display text-3xl font-bold">حساب جديد</h1>
-    <div class="grid grid-cols-2 border-2 border-ink text-center font-bold">
-      <button type="button" class="py-2.5" :class="f.role === 'customer' ? 'bg-ink text-paper' : ''" @click="f.role = 'customer'">أنا زبون</button>
-      <button type="button" class="py-2.5" :class="f.role === 'vendor' ? 'bg-ink text-paper' : ''" @click="f.role = 'vendor'">عندي محل</button>
+  <form class="card mx-auto mt-4 max-w-lg space-y-4 p-7" @submit.prevent="go">
+    <h1 class="text-2xl font-extrabold">إنشاء حساب</h1>
+    <div class="grid grid-cols-2 gap-1 rounded-xl bg-bg p-1 text-center font-bold">
+      <button type="button" class="rounded-lg py-2" :class="f.role === 'customer' ? 'bg-white shadow-card' : 'text-mute'" @click="f.role = 'customer'">أنا زبون</button>
+      <button type="button" class="rounded-lg py-2" :class="f.role === 'vendor' ? 'bg-white shadow-card' : 'text-mute'" @click="f.role = 'vendor'">عندي محل</button>
     </div>
     <div><label class="label">الاسم</label><input v-model="f.name" class="field" /></div>
     <div class="grid gap-4 sm:grid-cols-2">
@@ -23,15 +23,16 @@ async function go() {
       <div><label class="label">كلمة السر (٦ حروف على الأقل)</label><input v-model="f.password" type="password" class="field" /></div>
     </div>
     <template v-if="f.role === 'vendor'">
-      <div class="space-y-4 border-t-2 border-dashed border-ink/30 pt-4">
+      <div class="space-y-4 rounded-2xl bg-bg p-4">
+        <h2 class="font-extrabold">بيانات المحل</h2>
         <div><label class="label">اسم المحل</label><input v-model="f.shop.name" class="field" /></div>
         <div><label class="label">نوع المحل</label><select v-model="f.shop.category_id" class="field"><option :value="null" disabled>اختار القسم</option><option v-for="c in cats" :key="c.id" :value="c.id">{{ c.name }}</option></select></div>
-        <div><label class="label">عنوان المحل</label><input v-model="f.shop.address" class="field" /></div>
+        <div><label class="label">العنوان</label><input v-model="f.shop.address" class="field" /></div>
         <div><label class="label">وصف قصير</label><input v-model="f.shop.description" class="field" /></div>
-        <p class="text-sm text-ink/60">المحل هيظهر للزباين بعد ما الإدارة توافق عليه.</p>
+        <p class="text-sm text-mute">المحل هيظهر للزباين بعد موافقة الإدارة.</p>
       </div>
     </template>
-    <p v-if="err" class="border-s-4 border-brick bg-brick/10 p-2 text-sm text-brick">{{ err }}</p>
+    <p v-if="err" class="rounded-xl bg-coral/10 p-3 text-sm font-semibold text-coral">{{ err }}</p>
     <button class="btn w-full !py-3">إنشاء الحساب</button>
   </form>
 </template>

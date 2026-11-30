@@ -3,53 +3,76 @@ import { ref, onMounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, addToCart, changeQty, cart, cartSubtotal, egp, num } from '../api.js'
 import Icon from '../components/Icon.vue'
-import Awning from '../components/Awning.vue'
+import Cover from '../components/Cover.vue'
 const shop = ref(null), err = ref('')
 onMounted(async () => { try { shop.value = await api('/shops/' + useRoute().params.id) } catch (e) { err.value = e.message } })
 const sections = computed(() => { const m = {}; (shop.value?.products || []).forEach(p => (m[p.section || 'المنيو'] ||= []).push(p)); return m })
-const qty = id => cart.shop?.id === shop.value?.id ? (cart.items.find(i => i.id === id)?.qty || 0) : 0
-const here = computed(() => cart.shop?.id === shop.value?.id && cart.items.length)
+const mine = computed(() => cart.shop?.id === shop.value?.id)
+const qty = id => mine.value ? (cart.items.find(i => i.id === id)?.qty || 0) : 0
+const items = computed(() => mine.value ? cart.items : [])
+const count = computed(() => items.value.reduce((a, i) => a + i.qty, 0))
+const go = k => document.getElementById('sec-' + k)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 </script>
 <template>
-  <p v-if="err" class="border-2 border-brick p-4 text-brick">{{ err }}</p>
+  <p v-if="err" class="card p-4 text-coral">{{ err }}</p>
   <div v-if="shop">
-    <div class="border-2 border-ink bg-[#FBF6EC] shadow-stall">
-      <Awning :seed="shop.id" tall />
-      <div class="flex flex-wrap items-end justify-between gap-3 p-5 pt-8">
-        <div>
-          <span class="tag">{{ shop.category_name }}</span>
-          <h1 class="mt-1 font-display text-4xl font-bold">{{ shop.name }}</h1>
-          <p class="mt-1 text-ink/70">{{ shop.description }}</p>
-        </div>
-        <div class="flex flex-wrap gap-4 text-sm font-medium">
-          <span class="flex items-center gap-1"><Icon name="pin" :size="18" /> {{ shop.address || 'في البلد' }}</span>
-          <span class="flex items-center gap-1"><Icon name="bike" :size="18" /> توصيل {{ egp(shop.delivery_fee) }}</span>
-          <span v-if="shop.min_order" class="flex items-center gap-1"><Icon name="clock" :size="18" /> أقل طلب {{ egp(shop.min_order) }}</span>
+    <div class="card overflow-hidden">
+      <div class="h-44 sm:h-56"><Cover :src="shop.image_url" :seed="shop.id" :icon="shop.icon" :label="shop.name" /></div>
+      <div class="p-5">
+        <h1 class="text-2xl font-extrabold sm:text-3xl">{{ shop.name }}</h1>
+        <p class="mt-1 text-mute">{{ shop.category_name }} · {{ shop.description }}</p>
+        <div class="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
+          <span class="flex items-center gap-1.5 rounded-full bg-bg px-3 py-1"><Icon name="pin" :size="15" /> {{ shop.address || 'في البلد' }}</span>
+          <span class="flex items-center gap-1.5 rounded-full bg-bg px-3 py-1"><Icon name="bike" :size="15" /> توصيل {{ egp(shop.delivery_fee) }}</span>
+          <span v-if="shop.min_order" class="flex items-center gap-1.5 rounded-full bg-bg px-3 py-1"><Icon name="clock" :size="15" /> أقل طلب {{ egp(shop.min_order) }}</span>
         </div>
       </div>
     </div>
 
-    <div v-for="(items, sec) in sections" :key="sec" class="mt-8">
-      <h2 class="mb-3 flex items-center gap-3 font-display text-2xl font-bold">{{ sec }}<span class="h-0.5 flex-1 bg-ink/20"></span></h2>
-      <div class="grid gap-x-10 gap-y-1 md:grid-cols-2">
-        <div v-for="p in items" :key="p.id" class="flex items-center gap-3 py-3">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-baseline"><span class="font-bold">{{ p.name }}</span><span class="leader"></span><span class="text-lg font-bold text-brick">{{ egp(p.price) }}</span></div>
-            <p v-if="p.description" class="text-sm text-ink/60">{{ p.description }}</p>
-          </div>
-          <button v-if="!qty(p.id)" class="grid h-10 w-10 shrink-0 place-items-center border-2 border-ink bg-saffron shadow-stallsm active:translate-x-[2px] active:translate-y-[2px] active:shadow-none" aria-label="أضف" @click="addToCart(shop, p)"><Icon name="plus" :size="20" /></button>
-          <div v-else class="flex shrink-0 items-center border-2 border-ink bg-ink text-paper">
-            <button class="grid h-10 w-9 place-items-center" aria-label="زيادة" @click="changeQty(p.id, 1)"><Icon name="plus" :size="16" /></button>
-            <span class="w-7 text-center font-bold">{{ num(qty(p.id)) }}</span>
-            <button class="grid h-10 w-9 place-items-center" aria-label="نقص" @click="changeQty(p.id, -1)"><Icon name="minus" :size="16" /></button>
-          </div>
+    <div class="mt-5 grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+      <div>
+        <div class="noscroll sticky top-[65px] z-20 -mx-4 flex gap-2 overflow-x-auto bg-bg/95 px-4 py-2.5 backdrop-blur">
+          <button v-for="(_, k) in sections" :key="k" class="chip" @click="go(k)">{{ k }}</button>
         </div>
+        <section v-for="(list, k) in sections" :id="'sec-' + k" :key="k" class="scroll-mt-32 pt-3">
+          <h2 class="mb-3 text-xl font-extrabold">{{ k }}</h2>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <article v-for="p in list" :key="p.id" class="card flex gap-3 p-3">
+              <div class="flex min-w-0 flex-1 flex-col">
+                <h3 class="font-bold leading-snug">{{ p.name }}</h3>
+                <p v-if="p.description" class="mt-0.5 line-clamp-2 text-sm text-mute">{{ p.description }}</p>
+                <div class="mt-auto pt-2 font-extrabold text-brand">{{ egp(p.price) }}</div>
+              </div>
+              <div class="relative h-24 w-24 shrink-0">
+                <div class="h-full w-full overflow-hidden rounded-xl"><Cover :src="p.image_url" :seed="p.id + shop.id" :icon="shop.icon" :label="p.name" square /></div>
+                <button v-if="!qty(p.id)" class="absolute -bottom-2 -start-2 grid h-9 w-9 place-items-center rounded-full bg-white text-brand shadow-lift transition hover:bg-brand hover:text-white" aria-label="أضف" @click="addToCart(shop, p)"><Icon name="plus" :size="20" /></button>
+                <div v-else class="absolute -bottom-2 -start-3 flex items-center rounded-full bg-brand text-white shadow-lift">
+                  <button class="grid h-9 w-8 place-items-center" aria-label="زيادة" @click="changeQty(p.id, 1)"><Icon name="plus" :size="16" /></button>
+                  <span class="w-5 text-center text-sm font-extrabold">{{ num(qty(p.id)) }}</span>
+                  <button class="grid h-9 w-8 place-items-center" aria-label="نقص" @click="changeQty(p.id, -1)"><Icon name="minus" :size="16" /></button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
       </div>
+
+      <aside class="card sticky top-[90px] hidden p-4 lg:block">
+        <h2 class="mb-3 text-lg font-extrabold">سلتك</h2>
+        <p v-if="!count" class="py-6 text-center text-sm text-mute">ضيف حاجة من المنيو وهتظهر هنا.</p>
+        <template v-else>
+          <div v-for="i in items" :key="i.id" class="flex items-start justify-between gap-2 border-b border-gray-100 py-2.5 text-sm">
+            <span class="font-semibold">{{ num(i.qty) }} × {{ i.name }}</span><span class="shrink-0 font-bold">{{ egp(i.qty * i.price) }}</span>
+          </div>
+          <div class="flex justify-between pt-3 font-extrabold"><span>المجموع</span><span>{{ egp(cartSubtotal) }}</span></div>
+          <RouterLink to="/cart" class="btn mt-4 w-full">إتمام الطلب</RouterLink>
+        </template>
+      </aside>
     </div>
 
-    <RouterLink v-if="here" to="/cart" class="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-xl items-center justify-between border-2 border-ink bg-brick px-5 py-3.5 font-bold text-paper shadow-stall">
-      <span class="flex items-center gap-2"><Icon name="bag" /> شوف السلة ({{ num(cart.items.reduce((a, i) => a + i.qty, 0)) }})</span>
-      <span class="text-xl">{{ egp(cartSubtotal) }}</span>
+    <RouterLink v-if="count" to="/cart" class="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-md items-center justify-between rounded-2xl bg-brand px-5 py-3.5 font-bold text-white shadow-lift lg:hidden">
+      <span class="flex items-center gap-2"><span class="grid h-6 min-w-6 place-items-center rounded-full bg-sun px-1 text-xs font-extrabold text-ink">{{ num(count) }}</span> عرض السلة</span>
+      <span>{{ egp(cartSubtotal) }}</span>
     </RouterLink>
   </div>
 </template>

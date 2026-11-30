@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-const props = defineProps({ name: String, size: { type: Number, default: 24 } })
-// accepts the emoji stored in the DB or a plain icon name
+const props = defineProps({ name: String, size: { type: Number, default: 22 } })
 const map = { '🍔': 'food', '🛒': 'basket', '💊': 'cross', '🥬': 'leaf', '🏪': 'store' }
 const key = computed(() => map[props.name] || props.name || 'store')
 const paths = {
@@ -17,9 +16,15 @@ const paths = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   check: 'M4 12l5 5L20 6',
-  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2'
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6',
+  chevron: 'M15 5l-7 7 7 7',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  box: 'M3 8l9-5 9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8',
+  home: 'M3 11l9-8 9 8M5 10v10h14V10'
 }
 </script>
 <template>
-  <svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path :d="paths[key] || paths.store" /></svg>
+  <svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="paths[key] || paths.store" /></svg>
 </template>
