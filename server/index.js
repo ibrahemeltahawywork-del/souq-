@@ -121,9 +121,16 @@ app.get('/api/orders', auth(), wrap((req, res) => res.json(withItems(db.prepare(
 // ---- vendor
 const V = auth('vendor')
 app.get('/api/vendor/shop', V, wrap((req, res) => { const s = myShop(req.user); s ? res.json({ ...s, products: db.prepare('SELECT * FROM products WHERE shop_id=? ORDER BY id DESC').all(s.id) }) : res.status(404).json({ error: 'لا يوجد محل' }) }))
+// delete an uploaded file once nothing references it any more
+function dropUpload(url) {
+  const m = /^\/uploads\/([\w.-]+)$/.exec(url || ''); if (!m) return
+  const used = db.prepare('SELECT (SELECT COUNT(*) FROM shops WHERE image_url=?) + (SELECT COUNT(*) FROM products WHERE image_url=?) n').get(url, url).n
+  if (!used) fs.unlink(path.join(uploadDir, m[1]), () => {})
+}
 app.put('/api/vendor/shop', V, wrap((req, res) => {
   const s = myShop(req.user); const b = req.body
   db.prepare('UPDATE shops SET name=?,description=?,address=?,phone=?,delivery_fee=?,min_order=?,image_url=?,is_open=?,prep_min=? WHERE id=?').run(b.name || s.name, b.description ?? s.description, b.address ?? s.address, b.phone ?? s.phone, Number(b.delivery_fee ?? s.delivery_fee), Number(b.min_order ?? s.min_order), b.image_url === undefined ? s.image_url : cleanUrl(b.image_url), b.is_open === undefined ? s.is_open : (b.is_open ? 1 : 0), b.prep_min === undefined ? s.prep_min : Math.min(180, Math.max(5, Math.round(Number(b.prep_min)) || 30)), s.id)
+  if (s.image_url !== cleanUrl(b.image_url ?? s.image_url)) dropUpload(s.image_url)
   res.json({ ok: true })
 }))
 app.post('/api/vendor/products', V, wrap((req, res) => {
@@ -136,9 +143,10 @@ app.put('/api/vendor/products/:id', V, wrap((req, res) => {
   const s = myShop(req.user); const p = db.prepare('SELECT * FROM products WHERE id=? AND shop_id=?').get(req.params.id, s.id)
   if (!p) return res.status(404).json({ error: 'مش موجود' }); const b = req.body
   db.prepare('UPDATE products SET name=?,description=?,price=?,section=?,image_url=?,available=? WHERE id=?').run(b.name ?? p.name, b.description ?? p.description, Number(b.price ?? p.price), b.section ?? p.section, b.image_url === undefined ? p.image_url : cleanUrl(b.image_url), b.available === undefined ? p.available : (b.available ? 1 : 0), p.id)
+  if (b.image_url !== undefined && p.image_url !== cleanUrl(b.image_url)) dropUpload(p.image_url)
   res.json({ ok: true })
 }))
-app.delete('/api/vendor/products/:id', V, wrap((req, res) => { db.prepare('DELETE FROM products WHERE id=? AND shop_id=?').run(req.params.id, myShop(req.user).id); res.json({ ok: true }) }))
+app.delete('/api/vendor/products/:id', V, wrap((req, res) => { const old = db.prepare('SELECT image_url FROM products WHERE id=? AND shop_id=?').get(req.params.id, myShop(req.user).id); db.prepare('DELETE FROM products WHERE id=? AND shop_id=?').run(req.params.id, myShop(req.user).id); dropUpload(old?.image_url); res.json({ ok: true }) }))
 app.get('/api/vendor/orders', V, wrap((req, res) => res.json(withItems(db.prepare('SELECT o.*,u.name customer_name FROM orders o JOIN users u ON u.id=o.customer_id WHERE o.shop_id=? ORDER BY o.id DESC').all(myShop(req.user).id)))))
 const STATUSES = ['new', 'accepted', 'preparing', 'out_for_delivery', 'delivered', 'cancelled']
 app.patch('/api/vendor/orders/:id', V, wrap((req, res) => {

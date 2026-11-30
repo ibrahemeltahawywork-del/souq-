@@ -38,6 +38,7 @@ const putProduct = async (x, body) => { await api('/vendor/products/' + x.id, { 
 const del = async x => { if (confirm('تحذف المنتج ده؟')) { await api('/vendor/products/' + x.id, { method: 'DELETE' }); loadShop() } }
 const setPrice = x => { const v = prompt('السعر الجديد', x.price); if (v) putProduct(x, { price: v }) }
 const step = async (o, s) => { await api('/vendor/orders/' + o.id, { method: 'PATCH', body: { status: s } }); loadOrders() }
+const removeShopImage = () => confirm('تحذف صورة المحل وترجع للصورة الافتراضية؟') && putShop({ image_url: '' })
 const putShop = async body => { await api('/vendor/shop', { method: 'PUT', body }); await loadShop() }
 async function saveInfo() { saved.value = ''; try { await putShop(info.value); saved.value = 'تم الحفظ' } catch (e) { saved.value = e.message } }
 const wa = o => 'https://wa.me/' + String(o.phone).replace(/^0/, '20').replace(/\D/g, '')
@@ -103,6 +104,7 @@ const wa = o => 'https://wa.me/' + String(o.phone).replace(/^0/, '20').replace(/
           <div class="min-w-[8rem] flex-1"><div class="font-bold">{{ x.name }}</div><div class="text-xs text-mute">{{ x.section }}</div></div>
           <span class="font-extrabold text-brand">{{ egp(x.price) }}</span>
           <UploadButton label="صورة" @uploaded="u => putProduct(x, { image_url: u })" />
+          <button v-if="x.image_url" class="btn-line !text-coral" @click="putProduct(x, { image_url: '' })">حذف الصورة</button>
           <button class="btn-soft" @click="setPrice(x)">السعر</button>
           <button class="btn-line" @click="putProduct(x, { available: !x.available })">{{ x.available ? 'إخفاء' : 'إظهار' }}</button>
           <button class="btn-line !text-coral" aria-label="حذف" @click="del(x)"><Icon name="trash" :size="16" /></button>
@@ -113,7 +115,10 @@ const wa = o => 'https://wa.me/' + String(o.phone).replace(/^0/, '20').replace(/
     <form v-else class="card mt-4 max-w-xl space-y-4 p-5" @submit.prevent="saveInfo">
       <div class="flex items-center gap-4">
         <div class="h-24 w-40 overflow-hidden rounded-xl"><Cover :src="shop.image_url" :seed="shop.id" icon="store" /></div>
-        <UploadButton label="رفع صورة الغلاف" @uploaded="u => putShop({ image_url: u })" />
+        <div class="flex flex-col items-start gap-2">
+          <UploadButton label="رفع صورة الغلاف" @uploaded="u => putShop({ image_url: u })" />
+          <button v-if="shop.image_url" type="button" class="btn-line !text-coral" @click="removeShopImage">حذف الصورة والرجوع للصورة الافتراضية</button>
+        </div>
       </div>
       <div><label class="label">اسم المحل</label><input v-model="info.name" class="field" /></div>
       <div><label class="label">وصف</label><input v-model="info.description" class="field" /></div>
