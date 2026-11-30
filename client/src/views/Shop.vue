@@ -44,7 +44,7 @@ const go = k => document.getElementById('sec-' + k)?.scrollIntoView({ behavior: 
     </div>
 
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_340px]">
-      <div>
+      <div class="min-w-0">
         <label class="relative mb-2 block"><input v-model="term" class="field !rounded-2xl !py-2.5 pe-11" placeholder="ابحث في المنيو..." /><span class="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 text-mute"><Icon name="search" :size="18" /></span></label>
         <div class="noscroll sticky top-[65px] z-20 flex gap-2 overflow-x-auto bg-bg py-2.5 shadow-[0_1px_0_rgba(26,34,46,.07)]">
           <button v-for="(_, k) in sections" :key="k" class="chip" @click="go(k)">{{ k }}</button>
