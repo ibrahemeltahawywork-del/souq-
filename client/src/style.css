@@ -1,7 +1,28 @@
+@import '@fontsource/reem-kufi/400.css';
+@import '@fontsource/reem-kufi/700.css';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
 @tailwind base; @tailwind components; @tailwind utilities;
+
+@layer base {
+  html { font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; }
+  body { background: #F4ECDD; color: #1E2433; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: 'Reem Kufi', serif; letter-spacing: 0; }
+  ::selection { background: #E4A12E; color: #1E2433; }
+}
 @layer components {
-  .btn { @apply inline-block rounded-lg bg-emerald-600 px-4 py-2 text-white font-semibold hover:bg-emerald-700 disabled:opacity-50; }
-  .btn-sm { @apply rounded bg-gray-200 px-2 py-1 text-sm hover:bg-gray-300; }
-  .input { @apply w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500; }
-  .card { @apply rounded-xl bg-white p-4 shadow-sm border border-gray-100; }
+  .btn { @apply inline-flex items-center justify-center gap-2 border-2 border-ink bg-brick px-5 py-2.5 font-bold text-paper shadow-stallsm transition active:translate-x-[2px] active:translate-y-[2px] active:shadow-none hover:bg-[#962f16] disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-2 border-2 border-ink bg-transparent px-3 py-1.5 text-sm font-bold text-ink transition hover:bg-ink hover:text-paper; }
+  .btn-ink { @apply inline-flex items-center justify-center gap-2 border-2 border-ink bg-ink px-5 py-2.5 font-bold text-paper transition hover:bg-brick hover:border-brick; }
+  .field { @apply w-full border-2 border-ink bg-[#FBF6EC] px-3 py-2.5 placeholder:text-ink/40 focus:outline-none focus:ring-4 focus:ring-saffron/50; }
+  .label { @apply mb-1 block text-sm font-bold text-ink/70; }
+  .panel { @apply border-2 border-ink bg-[#FBF6EC] shadow-stall; }
+  .tag { @apply inline-block border border-ink/40 px-2 py-0.5 text-xs font-medium text-ink/70; }
+  .pattern { background-color: #1E2433; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M20 4l5 11 11 5-11 5-5 11-5-11-11-5 11-5z' fill='none' stroke='%23E4A12E' stroke-opacity='.28' stroke-width='1.2'/%3E%3C/svg%3E"); }
+  .leader { flex: 1; border-bottom: 2px dotted rgba(30,36,51,.35); margin: 0 8px 5px; min-width: 16px; }
+  .awning { height: 22px; background: repeating-linear-gradient(90deg, var(--a) 0 18px, var(--b) 18px 36px); position: relative; }
+  .awning::after { content: ''; position: absolute; inset-inline: 0; bottom: -9px; height: 9px; background: radial-gradient(circle at 9px 0, var(--a) 8.5px, transparent 9px) 0 0/36px 9px, radial-gradient(circle at 27px 0, var(--b) 8.5px, transparent 9px) 0 0/36px 9px; }
+  .receipt { position: relative; background: #FBF6EC; border: 2px solid #1E2433; border-bottom: 0; }
+  .receipt::after { content: ''; position: absolute; inset-inline: -2px; bottom: -10px; height: 10px; background: linear-gradient(135deg, #FBF6EC 50%, transparent 50%) 0 0/14px 10px, linear-gradient(225deg, #FBF6EC 50%, transparent 50%) 0 0/14px 10px; filter: drop-shadow(0 2px 0 #1E2433); }
 }

@@ -24,3 +24,8 @@ export function clearCart() { cart.items = []; cart.shop = null; save() }
 export const cartCount = computed(() => cart.items.reduce((a, i) => a + i.qty, 0))
 export const cartSubtotal = computed(() => cart.items.reduce((a, i) => a + i.qty * i.price, 0))
 export const statusAr = { new: 'جديد', accepted: 'تم القبول', preparing: 'بيتجهز', out_for_delivery: 'في الطريق', delivered: 'تم التسليم', cancelled: 'ملغي' }
+
+export const egp = n => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م'
+export const num = n => Number(n || 0).toLocaleString('ar-EG')
+export const statusTone = { new: 'bg-brick text-paper', accepted: 'bg-saffron text-ink', preparing: 'bg-saffron text-ink', out_for_delivery: 'bg-ink text-paper', delivered: 'bg-olive text-paper', cancelled: 'bg-line text-ink' }
+export const steps = ['new', 'accepted', 'preparing', 'out_for_delivery', 'delivered']
