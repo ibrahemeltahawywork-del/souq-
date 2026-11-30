@@ -75,11 +75,15 @@ if (!db.prepare('SELECT COUNT(*) c FROM categories').get().c) {
     if (has('سمبوسة')) return FOOD('samosa')
     if (has('كشري', 'ميكس', 'ملصقة')) return FOOD('koshary')
     if (has('حواوشي')) return FOOD('hawawshi')
-    if (has('موتزريلا', 'طاجن')) return FOOD('tagine')
+    if (has('تقلية')) return FOOD('friedveg')
+    if (has('موتزريلا')) return FOOD('macbake')
+    if (has('طاجن فراخ')) return FOOD('chickentagine')
+    if (has('طاجن لحم')) return FOOD('meattagine')
+    if (has('طاجن سادة')) return '/photos/pasta.jpg'
+    if (has('طاجن')) return FOOD('chickentagine')
     if (has('أرز مكسرات')) return FOOD('ricepudding')
     if (has('أرز')) return FOOD('rice')
     if (has('توست')) return FOOD('toast')
-    if (has('تقلية')) return FOOD('samosa')
     if (has('كانز')) return FOOD('soda')
     if (has('مياه')) return FOOD('water')
     if (has('جمبري')) return FOOD('shrimp')
@@ -98,7 +102,7 @@ if (!db.prepare('SELECT COUNT(*) c FROM categories').get().c) {
     if (has('كريب')) return FOOD('crepe')
     if (has('بيتزا')) return FOOD('pizza')
     if (has('إضافة فراخ')) return FOOD('grillmeal')
-    if (has('إضافة')) return FOOD('tagine')
+    if (has('إضافة')) return FOOD('kofta')
     if (has('وجبة', 'حضرموت', 'فاست', 'الدايت')) return FOOD('grillmeal')
     return ''
   }
