@@ -1,6 +1,9 @@
 import Database from 'better-sqlite3'
 import bcrypt from 'bcryptjs'
-const db = new Database(process.env.DB_FILE || 'souq.db')
+import path from 'path'
+import { fileURLToPath } from 'url'
+// DB file always lives in server/, no matter which folder you run node from
+const db = new Database(process.env.DB_FILE || path.join(path.dirname(fileURLToPath(import.meta.url)), 'souq.db'))
 db.pragma('journal_mode = WAL'); db.pragma('foreign_keys = ON')
 db.exec(`
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'customer', created_at TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -16,3 +19,5 @@ CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id);
 export const hash = p => bcrypt.hashSync(p, 10)
 export const check = (p, h) => bcrypt.compareSync(p, h)
 export default db
+// normalize phone: Arabic digits -> latin, strip spaces and symbols
+export const normPhone = p => String(p || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g, '')

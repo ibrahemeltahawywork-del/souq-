@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken'
 import path from 'path'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
-import db, { hash, check } from './db.js'
+import db, { hash, check, normPhone } from './db.js'
 
 const SECRET = process.env.JWT_SECRET || 'change-me-in-production'
 const app = express()
@@ -28,7 +28,8 @@ const myShop = u => db.prepare('SELECT * FROM shops WHERE owner_id=?').get(u.id)
 
 // ---- auth
 app.post('/api/auth/register', wrap((req, res) => {
-  const { name, phone, password, role, shop } = req.body
+  const { name, password, role, shop } = req.body
+  const phone = normPhone(req.body.phone)
   if (!name || !phone || !password || password.length < 6) return res.status(400).json({ error: 'الاسم والموبايل وكلمة سر 6 حروف على الأقل' })
   const r = role === 'vendor' ? 'vendor' : 'customer'
   if (r === 'vendor' && (!shop?.name || !shop?.category_id)) return res.status(400).json({ error: 'بيانات المحل ناقصة' })
@@ -43,7 +44,7 @@ app.post('/api/auth/register', wrap((req, res) => {
   res.json({ token: sign(user), user: pub(user) })
 }))
 app.post('/api/auth/login', wrap((req, res) => {
-  const u = db.prepare('SELECT * FROM users WHERE phone=?').get(req.body.phone || '')
+  const u = db.prepare('SELECT * FROM users WHERE phone=?').get(normPhone(req.body.phone))
   if (!u || !check(req.body.password || '', u.password_hash)) return res.status(401).json({ error: 'بيانات الدخول غلط' })
   res.json({ token: sign(u), user: pub(u) })
 }))
