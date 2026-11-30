@@ -37,3 +37,6 @@ Env: `DB_FILE`, `UPLOAD_DIR` (both on the volume at /data), `JWT_SECRET`, `PORT`
 
 ### Free test hosting (Render, no card)
 `render.yaml` deploys one free web service from this repo (Dockerfile). Free instances have an ephemeral disk: DB and uploads reset on restart or after 15 min idle (about 1 min cold start), and `SEED_DEMO=1` re-seeds the demo shops and demo accounts on every boot. For real use, deploy to a host with a persistent volume (see Fly.io above).
+
+### Free test hosting without a card (Railway)
+`railway.json` makes Railway build the Dockerfile. Create a project from this GitHub repo, add the variable `SEED_DEMO=1` (demo shops and accounts, data resets on restart), then Settings > Networking > Generate Domain. Free plan sleeps when idle and has a small monthly usage cap.
