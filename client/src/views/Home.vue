@@ -3,11 +3,12 @@ import { ref, onMounted, watch } from 'vue'
 import { api, egp } from '../api.js'
 import Icon from '../components/Icon.vue'
 import Cover from '../components/Cover.vue'
-const cats = ref([]), shops = ref([]), cat = ref(null), q = ref(''), loaded = ref(false)
-const load = async () => { shops.value = await api(`/shops?${cat.value ? 'category=' + cat.value + '&' : ''}q=${encodeURIComponent(q.value)}`); loaded.value = true }
+import Stars from '../components/Stars.vue'
+const cats = ref([]), shops = ref([]), cat = ref(null), q = ref(''), sort = ref(''), loaded = ref(false)
+const load = async () => { shops.value = await api(`/shops?${cat.value ? 'category=' + cat.value + '&' : ''}sort=${sort.value}&q=${encodeURIComponent(q.value)}`); loaded.value = true }
 onMounted(async () => { cats.value = await api('/categories'); load() })
 let t; watch(q, () => { clearTimeout(t); t = setTimeout(load, 300) })
-watch(cat, load)
+watch([cat, sort], load)
 </script>
 <template>
   <section class="relative overflow-hidden rounded-3xl bg-gradient-to-l from-brand to-[#16A0A8] px-6 py-8 text-white sm:px-10 sm:py-12">
@@ -30,16 +31,21 @@ watch(cat, load)
 
   <div class="mb-3 mt-7 flex items-baseline justify-between">
     <h2 class="text-xl font-extrabold">المحلات المتاحة</h2>
-    <span v-if="loaded" class="text-sm font-semibold text-mute">{{ shops.length.toLocaleString('ar-EG') }} محل</span>
+    <div class="flex gap-2 text-sm">
+      <button class="chip !py-1" :class="!sort && 'chip-on'" @click="sort = ''">الكل</button>
+      <button class="chip !py-1" :class="sort === 'rating' && 'chip-on'" @click="sort = 'rating'">الأعلى تقييما</button>
+      <button class="chip !py-1" :class="sort === 'fee' && 'chip-on'" @click="sort = 'fee'">أقل توصيل</button>
+    </div>
   </div>
   <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
     <RouterLink v-for="s in shops" :key="s.id" :to="'/shop/' + s.id" class="card group block overflow-hidden transition hover:-translate-y-1 hover:shadow-lift">
       <div class="relative h-40">
         <Cover :src="s.image_url" :seed="s.id" :icon="s.icon" :label="s.name" />
+        <span v-if="!s.is_open" class="absolute inset-0 grid place-items-center bg-ink/60 text-lg font-extrabold text-white">مقفول دلوقتي</span>
         <span class="absolute bottom-3 start-3 flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold shadow-card"><Icon name="bike" :size="14" /> توصيل {{ egp(s.delivery_fee) }}</span>
       </div>
       <div class="p-4">
-        <h3 class="text-lg font-extrabold group-hover:text-brand">{{ s.name }}</h3>
+        <div class="flex items-start justify-between gap-2"><h3 class="text-lg font-extrabold group-hover:text-brand">{{ s.name }}</h3><Stars :value="s.rating" :count="s.rating_count" /></div>
         <p class="mt-0.5 line-clamp-1 text-sm text-mute">{{ s.category_name }} · {{ s.description }}</p>
         <div class="mt-3 flex items-center gap-4 text-xs font-semibold text-mute">
           <span class="flex items-center gap-1"><Icon name="pin" :size="14" /> {{ s.address || 'في البلد' }}</span>

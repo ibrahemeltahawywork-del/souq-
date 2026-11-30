@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { api, addToCart, changeQty, cart, cartSubtotal, egp, num } from '../api.js'
 import Icon from '../components/Icon.vue'
 import Cover from '../components/Cover.vue'
+import Stars from '../components/Stars.vue'
 const shop = ref(null), err = ref('')
 onMounted(async () => { try { shop.value = await api('/shops/' + useRoute().params.id) } catch (e) { err.value = e.message } })
 const sections = computed(() => { const m = {}; (shop.value?.products || []).forEach(p => (m[p.section || 'المنيو'] ||= []).push(p)); return m })
@@ -19,7 +20,8 @@ const go = k => document.getElementById('sec-' + k)?.scrollIntoView({ behavior: 
     <div class="card overflow-hidden">
       <div class="h-44 sm:h-56"><Cover :src="shop.image_url" :seed="shop.id" :icon="shop.icon" :label="shop.name" /></div>
       <div class="p-5">
-        <h1 class="text-2xl font-extrabold sm:text-3xl">{{ shop.name }}</h1>
+        <div class="flex flex-wrap items-center gap-3"><h1 class="text-2xl font-extrabold sm:text-3xl">{{ shop.name }}</h1><Stars :value="shop.rating" :count="shop.rating_count" :size="18" /></div>
+        <p v-if="!shop.is_open" class="mt-2 rounded-xl bg-coral/10 p-3 font-bold text-coral">المحل مقفول دلوقتي. تقدر تتصفح المنيو بس مش هتقدر تطلب.</p>
         <p class="mt-1 text-mute">{{ shop.category_name }} · {{ shop.description }}</p>
         <div class="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
           <span class="flex items-center gap-1.5 rounded-full bg-bg px-3 py-1"><Icon name="pin" :size="15" /> {{ shop.address || 'في البلد' }}</span>
@@ -45,8 +47,8 @@ const go = k => document.getElementById('sec-' + k)?.scrollIntoView({ behavior: 
               </div>
               <div class="relative h-24 w-24 shrink-0">
                 <div class="h-full w-full overflow-hidden rounded-xl"><Cover :src="p.image_url" :seed="p.id + shop.id" :icon="shop.icon" :label="p.name" square /></div>
-                <button v-if="!qty(p.id)" class="absolute -bottom-2 -start-2 grid h-9 w-9 place-items-center rounded-full bg-white text-brand shadow-lift transition hover:bg-brand hover:text-white" aria-label="أضف" @click="addToCart(shop, p)"><Icon name="plus" :size="20" /></button>
-                <div v-else class="absolute -bottom-2 -start-3 flex items-center rounded-full bg-brand text-white shadow-lift">
+                <button v-if="!qty(p.id) && shop.is_open" class="absolute -bottom-2 -start-2 grid h-9 w-9 place-items-center rounded-full bg-white text-brand shadow-lift transition hover:bg-brand hover:text-white" aria-label="أضف" @click="addToCart(shop, p)"><Icon name="plus" :size="20" /></button>
+                <div v-else-if="qty(p.id)" class="absolute -bottom-2 -start-3 flex items-center rounded-full bg-brand text-white shadow-lift">
                   <button class="grid h-9 w-8 place-items-center" aria-label="زيادة" @click="changeQty(p.id, 1)"><Icon name="plus" :size="16" /></button>
                   <span class="w-5 text-center text-sm font-extrabold">{{ num(qty(p.id)) }}</span>
                   <button class="grid h-9 w-8 place-items-center" aria-label="نقص" @click="changeQty(p.id, -1)"><Icon name="minus" :size="16" /></button>
@@ -69,6 +71,16 @@ const go = k => document.getElementById('sec-' + k)?.scrollIntoView({ behavior: 
         </template>
       </aside>
     </div>
+
+    <section v-if="shop.reviews?.length" class="mt-10">
+      <h2 class="mb-3 text-xl font-extrabold">آراء الزباين</h2>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <article v-for="(r, i) in shop.reviews" :key="i" class="card p-4">
+          <div class="flex items-center justify-between"><b>{{ r.name }}</b><span class="text-sm tracking-widest text-[#FFB400]">{{ '★'.repeat(r.rating) }}<span class="text-gray-300">{{ '★'.repeat(5 - r.rating) }}</span></span></div>
+          <p v-if="r.comment" class="mt-1 text-sm text-mute">{{ r.comment }}</p>
+        </article>
+      </div>
+    </section>
 
     <RouterLink v-if="count" to="/cart" class="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-md items-center justify-between rounded-2xl bg-brand px-5 py-3.5 font-bold text-white shadow-lift lg:hidden">
       <span class="flex items-center gap-2"><span class="grid h-6 min-w-6 place-items-center rounded-full bg-sun px-1 text-xs font-extrabold text-ink">{{ num(count) }}</span> عرض السلة</span>

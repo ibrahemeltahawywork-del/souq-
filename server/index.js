@@ -4,11 +4,28 @@ import jwt from 'jsonwebtoken'
 import path from 'path'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
+import crypto from 'crypto'
+import multer from 'multer'
 import db, { hash, check, normPhone } from './db.js'
 
-const SECRET = process.env.JWT_SECRET || 'change-me-in-production'
+const here = path.dirname(fileURLToPath(import.meta.url))
+// JWT secret: env var, else a random one generated once and kept in server/.secret
+const SECRET = process.env.JWT_SECRET || (() => {
+  const f = path.join(here, '.secret')
+  if (!fs.existsSync(f)) fs.writeFileSync(f, crypto.randomBytes(32).toString('hex'), { mode: 0o600 })
+  return fs.readFileSync(f, 'utf8').trim()
+})()
 const app = express()
-app.use(cors()); app.use(express.json())
+app.disable('x-powered-by')
+app.use((_, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' }); next() })
+app.use(cors()); app.use(express.json({ limit: '100kb' }))
+// tiny in-memory rate limit for login/register: 30 tries / 15 min / IP
+const hits = new Map()
+app.use('/api/auth', (req, res, next) => {
+  const now = Date.now(), k = req.ip, h = (hits.get(k) || []).filter(t => now - t < 15 * 60 * 1000)
+  if (h.length >= 30) return res.status(429).json({ error: 'محاولات كتير، جرب بعد شوية' })
+  h.push(now); hits.set(k, h); next()
+})
 const wrap = fn => (req, res) => { try { fn(req, res) } catch (e) { console.error(e); res.status(500).json({ error: 'خطأ في السيرفر' }) } }
 const cleanUrl = u => (/^(https?:\/\/|\/)/.test(String(u || '').trim()) ? String(u).trim().slice(0, 500) : '')
 const sign = u => jwt.sign({ id: u.id, role: u.role }, SECRET, { expiresIn: '30d' })
@@ -31,7 +48,7 @@ const myShop = u => db.prepare('SELECT * FROM shops WHERE owner_id=?').get(u.id)
 app.post('/api/auth/register', wrap((req, res) => {
   const { name, password, role, shop } = req.body
   const phone = normPhone(req.body.phone)
-  if (!name || !phone || !password || password.length < 6) return res.status(400).json({ error: 'الاسم والموبايل وكلمة سر 6 حروف على الأقل' })
+  if (!name || String(name).length > 60 || !/^\+?\d{10,15}$/.test(phone) || !password || password.length < 6 || password.length > 100) return res.status(400).json({ error: 'اكتب اسم ورقم موبايل صحيح وكلمة سر 6 حروف على الأقل' })
   const r = role === 'vendor' ? 'vendor' : 'customer'
   if (r === 'vendor' && (!shop?.name || !shop?.category_id)) return res.status(400).json({ error: 'بيانات المحل ناقصة' })
   if (db.prepare('SELECT 1 FROM users WHERE phone=?').get(phone)) return res.status(409).json({ error: 'الموبايل مسجل قبل كده' })
@@ -51,20 +68,23 @@ app.post('/api/auth/login', wrap((req, res) => {
 }))
 app.get('/api/me', auth(), wrap((req, res) => res.json(pub(req.user))))
 
+const RATING = `(SELECT ROUND(AVG(rating),1) FROM reviews r WHERE r.shop_id=s.id) rating, (SELECT COUNT(*) FROM reviews r WHERE r.shop_id=s.id) rating_count`
 // ---- public catalog
 app.get('/api/categories', wrap((_, res) => res.json(db.prepare('SELECT * FROM categories').all())))
 app.get('/api/shops', wrap((req, res) => {
-  const { category, q } = req.query
-  let sql = `SELECT s.id,s.name,s.description,s.address,s.image_url,s.delivery_fee,s.min_order,s.category_id,c.name category_name,c.icon FROM shops s JOIN categories c ON c.id=s.category_id WHERE s.is_active=1`
+  const { category, q, sort } = req.query
+  let sql = `SELECT s.id,s.name,s.description,s.address,s.image_url,s.delivery_fee,s.min_order,s.category_id,c.name category_name,c.icon,s.is_open,${RATING} FROM shops s JOIN categories c ON c.id=s.category_id WHERE s.is_active=1`
   const args = []
   if (category) { sql += ' AND s.category_id=?'; args.push(category) }
   if (q) { sql += ' AND (s.name LIKE ? OR s.description LIKE ? OR EXISTS(SELECT 1 FROM products p WHERE p.shop_id=s.id AND p.available=1 AND p.name LIKE ?))'; args.push(`%${q}%`, `%${q}%`, `%${q}%`) }
-  res.json(db.prepare(sql + ' ORDER BY s.name').all(...args))
+  const order = sort === 'rating' ? 'rating DESC, rating_count DESC' : sort === 'fee' ? 's.delivery_fee ASC' : 's.is_open DESC, s.name'
+  res.json(db.prepare(sql + ' ORDER BY ' + order).all(...args))
 }))
 app.get('/api/shops/:id', wrap((req, res) => {
-  const s = db.prepare('SELECT s.id,s.name,s.description,s.address,s.image_url,s.delivery_fee,s.min_order,s.category_id,c.name category_name,c.icon FROM shops s JOIN categories c ON c.id=s.category_id WHERE s.id=? AND s.is_active=1').get(req.params.id)
+  const s = db.prepare(`SELECT s.id,s.name,s.description,s.address,s.image_url,s.delivery_fee,s.min_order,s.category_id,c.name category_name,c.icon,s.is_open,${RATING} FROM shops s JOIN categories c ON c.id=s.category_id WHERE s.id=? AND s.is_active=1`).get(req.params.id)
   if (!s) return res.status(404).json({ error: 'المحل مش موجود' })
   s.products = db.prepare('SELECT id,name,description,price,section,image_url FROM products WHERE shop_id=? AND available=1 ORDER BY section,id').all(s.id)
+  s.reviews = db.prepare('SELECT r.rating,r.comment,r.created_at,u.name FROM reviews r JOIN users u ON u.id=r.customer_id WHERE r.shop_id=? ORDER BY r.id DESC LIMIT 10').all(s.id).map(r => ({ ...r, name: String(r.name).split(' ')[0] }))
   res.json(s)
 }))
 
@@ -73,7 +93,8 @@ app.post('/api/orders', auth('customer', 'vendor', 'admin'), wrap((req, res) => 
   const { shop_id, items, address, phone, note } = req.body
   const shop = db.prepare('SELECT * FROM shops WHERE id=? AND is_active=1').get(shop_id)
   if (!shop) return res.status(404).json({ error: 'المحل مش متاح' })
-  if (!address || !phone || !Array.isArray(items) || !items.length) return res.status(400).json({ error: 'العنوان والموبايل والمنتجات مطلوبين' })
+  if (!shop.is_open) return res.status(400).json({ error: 'المحل مقفول دلوقتي، جرب بعدين' })
+  if (!address || String(address).length > 300 || !/^\+?\d{8,15}$/.test(normPhone(phone)) || !Array.isArray(items) || !items.length || items.length > 50) return res.status(400).json({ error: 'اكتب العنوان ورقم موبايل صحيح' })
   const lines = []
   for (const it of items) {
     const p = db.prepare('SELECT * FROM products WHERE id=? AND shop_id=? AND available=1').get(it.product_id, shop.id)
@@ -87,7 +108,7 @@ app.post('/api/orders', auth('customer', 'vendor', 'admin'), wrap((req, res) => 
   const total = subtotal + shop.delivery_fee
   const id = db.transaction(() => {
     const oid = db.prepare('INSERT INTO orders(customer_id,shop_id,subtotal,delivery_fee,commission,total,address,phone,note) VALUES(?,?,?,?,?,?,?,?,?)')
-      .run(req.user.id, shop.id, subtotal, shop.delivery_fee, commission, total, address, phone, note || '').lastInsertRowid
+      .run(req.user.id, shop.id, subtotal, shop.delivery_fee, commission, total, address, normPhone(phone), String(note || '').slice(0, 200)).lastInsertRowid
     const ins = db.prepare('INSERT INTO order_items(order_id,product_id,name,price,qty) VALUES(?,?,?,?,?)')
     lines.forEach(l => ins.run(oid, l.p.id, l.p.name, l.p.price, l.qty))
     return oid
@@ -95,14 +116,14 @@ app.post('/api/orders', auth('customer', 'vendor', 'admin'), wrap((req, res) => 
   res.json({ id, total })
 }))
 const withItems = rows => rows.map(o => ({ ...o, items: db.prepare('SELECT name,price,qty FROM order_items WHERE order_id=?').all(o.id) }))
-app.get('/api/orders', auth(), wrap((req, res) => res.json(withItems(db.prepare('SELECT o.*,s.name shop_name FROM orders o JOIN shops s ON s.id=o.shop_id WHERE o.customer_id=? ORDER BY o.id DESC').all(req.user.id)))))
+app.get('/api/orders', auth(), wrap((req, res) => res.json(withItems(db.prepare('SELECT o.*,s.name shop_name,s.id shop_id,(SELECT rating FROM reviews r WHERE r.order_id=o.id) my_rating FROM orders o JOIN shops s ON s.id=o.shop_id WHERE o.customer_id=? ORDER BY o.id DESC').all(req.user.id)))))
 
 // ---- vendor
 const V = auth('vendor')
 app.get('/api/vendor/shop', V, wrap((req, res) => { const s = myShop(req.user); s ? res.json({ ...s, products: db.prepare('SELECT * FROM products WHERE shop_id=? ORDER BY id DESC').all(s.id) }) : res.status(404).json({ error: 'لا يوجد محل' }) }))
 app.put('/api/vendor/shop', V, wrap((req, res) => {
   const s = myShop(req.user); const b = req.body
-  db.prepare('UPDATE shops SET name=?,description=?,address=?,phone=?,delivery_fee=?,min_order=?,image_url=? WHERE id=?').run(b.name || s.name, b.description ?? s.description, b.address ?? s.address, b.phone ?? s.phone, Number(b.delivery_fee ?? s.delivery_fee), Number(b.min_order ?? s.min_order), b.image_url === undefined ? s.image_url : cleanUrl(b.image_url), s.id)
+  db.prepare('UPDATE shops SET name=?,description=?,address=?,phone=?,delivery_fee=?,min_order=?,image_url=?,is_open=? WHERE id=?').run(b.name || s.name, b.description ?? s.description, b.address ?? s.address, b.phone ?? s.phone, Number(b.delivery_fee ?? s.delivery_fee), Number(b.min_order ?? s.min_order), b.image_url === undefined ? s.image_url : cleanUrl(b.image_url), b.is_open === undefined ? s.is_open : (b.is_open ? 1 : 0), s.id)
   res.json({ ok: true })
 }))
 app.post('/api/vendor/products', V, wrap((req, res) => {
@@ -149,6 +170,41 @@ app.post('/api/admin/categories', A, wrap((req, res) => {
   res.json({ id: db.prepare('INSERT INTO categories(name,icon) VALUES(?,?)').run(req.body.name, req.body.icon || '🏪').lastInsertRowid })
 }))
 app.get('/api/admin/orders', A, wrap((_, res) => res.json(db.prepare('SELECT o.*,s.name shop_name FROM orders o JOIN shops s ON s.id=o.shop_id ORDER BY o.id DESC LIMIT 100').all())))
+
+
+// ---- customer: cancel (only while still new) and review (only after delivery)
+app.patch('/api/orders/:id/cancel', auth(), wrap((req, res) => {
+  const r = db.prepare(`UPDATE orders SET status='cancelled' WHERE id=? AND customer_id=? AND status='new'`).run(req.params.id, req.user.id)
+  r.changes ? res.json({ ok: true }) : res.status(400).json({ error: 'مينفعش تلغي الطلب بعد ما المحل يقبله' })
+}))
+app.post('/api/orders/:id/review', auth(), wrap((req, res) => {
+  const o = db.prepare(`SELECT * FROM orders WHERE id=? AND customer_id=? AND status='delivered'`).get(req.params.id, req.user.id)
+  const rating = Math.round(Number(req.body.rating))
+  if (!o) return res.status(400).json({ error: 'تقدر تقيّم بعد استلام الطلب' })
+  if (!(rating >= 1 && rating <= 5)) return res.status(400).json({ error: 'التقييم من ١ لـ ٥' })
+  if (db.prepare('SELECT 1 FROM reviews WHERE order_id=?').get(o.id)) return res.status(409).json({ error: 'قيّمت الطلب ده قبل كده' })
+  db.prepare('INSERT INTO reviews(order_id,shop_id,customer_id,rating,comment) VALUES(?,?,?,?,?)').run(o.id, o.shop_id, req.user.id, rating, String(req.body.comment || '').slice(0, 300))
+  res.json({ ok: true })
+}))
+
+// ---- image upload (vendors and admin). Files are checked by type, size and magic bytes.
+const uploadDir = path.join(here, 'uploads'); fs.mkdirSync(uploadDir, { recursive: true })
+const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' }
+const upload = multer({
+  storage: multer.diskStorage({ destination: uploadDir, filename: (_, f, cb) => cb(null, crypto.randomBytes(12).toString('hex') + (EXT[f.mimetype] || '')) }),
+  limits: { fileSize: 3 * 1024 * 1024, files: 1 },
+  fileFilter: (_, f, cb) => cb(EXT[f.mimetype] ? null : new Error('bad-type'), !!EXT[f.mimetype])
+})
+const magicOk = f => { const b = fs.readFileSync(f.path).subarray(0, 12); return (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG') || (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') }
+app.post('/api/upload', auth('vendor', 'admin'), (req, res) => {
+  upload.single('image')(req, res, err => {
+    if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'الصورة أكبر من ٣ ميجا' : 'ارفع صورة JPG أو PNG أو WebP' })
+    if (!req.file) return res.status(400).json({ error: 'مفيش صورة' })
+    if (!magicOk(req.file)) { fs.unlinkSync(req.file.path); return res.status(400).json({ error: 'الملف مش صورة صحيحة' }) }
+    res.json({ url: '/uploads/' + req.file.filename })
+  })
+})
+app.use('/uploads', express.static(uploadDir, { maxAge: '7d', setHeaders: r => r.set('Content-Disposition', 'inline') }))
 
 // ---- serve built client (production)
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '../client/dist')

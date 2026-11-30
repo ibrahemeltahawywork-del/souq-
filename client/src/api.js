@@ -29,3 +29,10 @@ export const egp = n => Number(n || 0).toLocaleString('ar-EG', { maximumFraction
 export const num = n => Number(n || 0).toLocaleString('ar-EG')
 export const statusTone = { new: 'bg-coral/10 text-coral', accepted: 'bg-sun/30 text-[#8a6100]', preparing: 'bg-sun/30 text-[#8a6100]', out_for_delivery: 'bg-brand-soft text-brand', delivered: 'bg-emerald-100 text-emerald-700', cancelled: 'bg-gray-100 text-gray-500' }
 export const steps = ['new', 'accepted', 'preparing', 'out_for_delivery', 'delivered']
+export async function uploadImage(file) {
+  const fd = new FormData(); fd.append('image', file)
+  const res = await fetch('/api/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + auth.token }, body: fd })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || 'فشل رفع الصورة')
+  return data.url
+}
