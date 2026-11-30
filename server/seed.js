@@ -13,7 +13,7 @@ if (!db.prepare('SELECT COUNT(*) c FROM categories').get().c) {
   if (!prod) {
   // Real businesses in Markaz El-Bagour, Menoufia (sources: yellowpages.com.eg, eg.shewaya.com,
   // app.planpos.com, menuegypt.com, restaurants10.org, 3lagnb.com - names/addresses/categories only).
-  // phone: only numbers publicly listed as the business contact. Menus: only where a public source shows
+  // phones intentionally omitted (public repo; some listed numbers are personal mobiles). Menus: only where a public source shows
   // items+prices (حضرموت from its own planpos store); other shops intentionally start with an empty menu.
   const owner = uid('01000000001')
   const s = db.prepare('INSERT INTO shops(owner_id,category_id,name,description,address,phone,delivery_fee,commission_pct,is_active,image_url,prep_min) VALUES(?,?,?,?,?,?,?,?,1,?,?)')
