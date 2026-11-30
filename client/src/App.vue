@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch, computed } from 'vue'
-import { auth, setAuth, cartCount, cartSubtotal, egp } from './api.js'
+import { auth, setAuth, cartCount, cartSubtotal, egp, config } from './api.js'
 import { useRouter } from 'vue-router'
 import Icon from './components/Icon.vue'
 const router = useRouter(), menu = ref(false), bump = ref(false)
@@ -9,7 +9,8 @@ const tabs = computed(() => [{ to: '/', t: 'الرئيسية', icon: 'home' }, {
 const logout = () => { menu.value = false; setAuth(null, null); router.push('/') }
 </script>
 <template>
-  <header class="sticky top-0 z-30 bg-white shadow-[0_1px_0_#e6eaed]">
+  <div v-if="config.demo" class="fixed inset-x-0 top-0 z-50 bg-sun py-1 text-center text-xs font-extrabold text-ink shadow-sm">نسخة تجريبية - الطلبات مش حقيقية</div>
+  <header class="sticky z-30 bg-white shadow-[0_1px_0_#e6eaed]" :class="config.demo ? 'top-6' : 'top-0'">
     <nav class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
       <RouterLink to="/" class="flex items-center gap-2.5">
         <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand text-white"><Icon name="bag" :size="22" /></span>
@@ -37,7 +38,7 @@ const logout = () => { menu.value = false; setAuth(null, null); router.push('/')
       </RouterLink>
     </nav>
   </header>
-  <main class="mx-auto max-w-6xl px-4 pb-32 pt-5 lg:pb-16"><RouterView v-slot="{ Component }"><Transition name="pg" mode="out-in"><component :is="Component" /></Transition></RouterView></main>
+  <main class="mx-auto max-w-6xl px-4 pb-32 lg:pb-16" :class="config.demo ? 'pt-11' : 'pt-5'"><RouterView v-slot="{ Component }"><Transition name="pg" mode="out-in"><component :is="Component" /></Transition></RouterView></main>
   <footer class="hidden border-t border-gray-200 bg-white py-6 text-center text-sm text-mute lg:block">سوق البلد · اطلب من محلات بلدك والدفع كاش عند الاستلام<br /><span class="text-xs">الصور: Unsplash ومساهموها (unsplash.com/license)</span></footer>
   <nav class="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur lg:hidden">
     <div class="mx-auto grid max-w-md grid-cols-4">

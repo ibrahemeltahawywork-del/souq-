@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, auth, cart, changeQty, clearCart, cartSubtotal, egp, num } from '../api.js'
+import {api, auth, cart, changeQty, clearCart, cartSubtotal, egp, num, config } from '../api.js'
 import Icon from '../components/Icon.vue'
 const router = useRouter()
 const address = ref(''), phone = ref(auth.user?.phone || ''), note = ref(''), err = ref(''), busy = ref(false)
@@ -40,9 +40,10 @@ async function order() {
       <section class="card p-5 sm:p-6">
         <h2 class="mb-1 flex items-center gap-2 text-lg font-extrabold"><span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-soft text-brand"><Icon name="cash" :size="18" /></span> الدفع</h2>
         <p class="mt-3 flex items-center gap-2 rounded-xl bg-emerald-50 p-3 font-bold text-emerald-700"><Icon name="check" :size="18" /> كاش عند الاستلام</p>
+        <p v-if="config.demo" class="mt-3 flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-700"><Icon name="bell" :size="18" /> دي نسخة تجريبية: طلبك مش هيوصل للمحل الحقيقي</p>
       </section>
     </div>
-    <aside class="card p-5 sm:p-6 lg:sticky lg:top-24">
+    <aside class="card p-5 sm:p-6 lg:sticky" :class="config.demo ? 'lg:top-[120px]' : 'lg:top-24'">
       <h2 class="text-lg font-extrabold">ملخص الطلب</h2>
       <p class="text-sm text-mute">من {{ cart.shop.name }}</p>
       <div v-for="i in cart.items" :key="i.id" class="flex items-center gap-2 border-b border-gray-100 py-3">

@@ -21,6 +21,8 @@ export function addToCart(shop, p) {
 }
 export function changeQty(id, d) { const it = cart.items.find(i => i.id === id); it.qty += d; if (it.qty <= 0) cart.items = cart.items.filter(i => i.id !== id); if (!cart.items.length) cart.shop = null; save() }
 export function clearCart() { cart.items = []; cart.shop = null; save() }
+export const config = reactive({ demo: false })
+api('/config').then(c => { config.demo = !!c.demo }).catch(() => {})
 export const cartCount = computed(() => cart.items.reduce((a, i) => a + i.qty, 0))
 export const cartSubtotal = computed(() => cart.items.reduce((a, i) => a + i.qty * i.price, 0))
 export const statusAr = { new: 'جديد', accepted: 'تم القبول', preparing: 'بيتجهز', out_for_delivery: 'في الطريق', delivered: 'تم التسليم', cancelled: 'ملغي' }

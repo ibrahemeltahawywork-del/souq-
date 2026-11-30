@@ -68,6 +68,8 @@ app.post('/api/auth/login', wrap((req, res) => {
   if (!u || !check(req.body.password || '', u.password_hash)) return res.status(401).json({ error: 'بيانات الدخول غلط' })
   res.json({ token: sign(u), user: pub(u) })
 }))
+const demoBanner = process.env.DEMO_BANNER != null ? process.env.DEMO_BANNER === '1' : process.env.SEED_DEMO === '1'
+app.get('/api/config', wrap((_, res) => res.json({ demo: demoBanner })))
 app.get('/api/me', auth(), wrap((req, res) => res.json(pub(req.user))))
 
 const RATING = `(SELECT ROUND(AVG(rating),1) FROM reviews r WHERE r.shop_id=s.id) rating, (SELECT COUNT(*) FROM reviews r WHERE r.shop_id=s.id) rating_count`
