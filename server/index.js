@@ -16,6 +16,7 @@ const SECRET = process.env.JWT_SECRET || (() => {
   return fs.readFileSync(f, 'utf8').trim()
 })()
 const app = express()
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1) // behind the host's proxy, so req.ip is the real client
 app.disable('x-powered-by')
 app.use((_, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' }); next() })
 app.use(cors()); app.use(express.json({ limit: '100kb' }))
@@ -212,7 +213,7 @@ app.post('/api/orders/:id/review', auth(), wrap((req, res) => {
 }))
 
 // ---- image upload (vendors and admin). Files are checked by type, size and magic bytes.
-const uploadDir = path.join(here, 'uploads'); fs.mkdirSync(uploadDir, { recursive: true })
+const uploadDir = process.env.UPLOAD_DIR || path.join(here, 'uploads'); fs.mkdirSync(uploadDir, { recursive: true })
 const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' }
 const upload = multer({
   storage: multer.diskStorage({ destination: uploadDir, filename: (_, f, cb) => cb(null, crypto.randomBytes(12).toString('hex') + (EXT[f.mimetype] || '')) }),

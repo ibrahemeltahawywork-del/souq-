@@ -24,3 +24,13 @@ Vue 3 + Tailwind + Node/Express + SQL (SQLite عبر better-sqlite3).
 
 ## Credits
 Illustrations: Twemoji (CC-BY 4.0), https://github.com/jdecked/twemoji
+
+## Deploy (Fly.io, persistent volume)
+Files: `Dockerfile`, `fly.toml`. Production mode (`NODE_ENV=production`) seeds only the admin (needs `ADMIN_PASSWORD`, optional `ADMIN_PHONE`) and the default categories, no demo accounts.
+```
+fly launch --no-deploy --copy-config      # choose a unique app name
+fly volumes create souq_data --size 1 --region fra
+fly secrets set ADMIN_PASSWORD=... JWT_SECRET=...
+fly deploy --ha=false
+```
+Env: `DB_FILE`, `UPLOAD_DIR` (both on the volume at /data), `JWT_SECRET`, `PORT`.
