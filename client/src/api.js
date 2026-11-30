@@ -1,0 +1,26 @@
+import { reactive, computed } from 'vue'
+export const auth = reactive({ token: localStorage.getItem('token'), user: JSON.parse(localStorage.getItem('user') || 'null') })
+export function setAuth(token, user) {
+  auth.token = token; auth.user = user
+  token ? (localStorage.setItem('token', token), localStorage.setItem('user', JSON.stringify(user))) : (localStorage.removeItem('token'), localStorage.removeItem('user'))
+}
+export async function api(path, { method = 'GET', body } = {}) {
+  const res = await fetch('/api' + path, { method, headers: { 'Content-Type': 'application/json', ...(auth.token ? { Authorization: 'Bearer ' + auth.token } : {}) }, body: body ? JSON.stringify(body) : undefined })
+  const data = await res.json().catch(() => ({}))
+  if (res.status === 401) setAuth(null, null)
+  if (!res.ok) throw new Error(data.error || 'حصل خطأ')
+  return data
+}
+// cart: one shop at a time
+export const cart = reactive({ shop: JSON.parse(localStorage.getItem('cartShop') || 'null'), items: JSON.parse(localStorage.getItem('cartItems') || '[]') })
+const save = () => { localStorage.setItem('cartShop', JSON.stringify(cart.shop)); localStorage.setItem('cartItems', JSON.stringify(cart.items)) }
+export function addToCart(shop, p) {
+  if (cart.shop && cart.shop.id !== shop.id) { if (!confirm('السلة فيها منتجات من محل تاني. تفضيها؟')) return; cart.items = [] }
+  cart.shop = { id: shop.id, name: shop.name, delivery_fee: shop.delivery_fee, min_order: shop.min_order }
+  const it = cart.items.find(i => i.id === p.id); it ? it.qty++ : cart.items.push({ id: p.id, name: p.name, price: p.price, qty: 1 }); save()
+}
+export function changeQty(id, d) { const it = cart.items.find(i => i.id === id); it.qty += d; if (it.qty <= 0) cart.items = cart.items.filter(i => i.id !== id); if (!cart.items.length) cart.shop = null; save() }
+export function clearCart() { cart.items = []; cart.shop = null; save() }
+export const cartCount = computed(() => cart.items.reduce((a, i) => a + i.qty, 0))
+export const cartSubtotal = computed(() => cart.items.reduce((a, i) => a + i.qty * i.price, 0))
+export const statusAr = { new: 'جديد', accepted: 'تم القبول', preparing: 'بيتجهز', out_for_delivery: 'في الطريق', delivered: 'تم التسليم', cancelled: 'ملغي' }
